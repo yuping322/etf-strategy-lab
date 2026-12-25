@@ -1,0 +1,78 @@
+[project]
+name = "etf-strategy-lab"
+version = "1.0.0"
+description = "ETF strategy bundles, candidates, overlays, and research/stress-testing suite for etf-strategy-admission"
+requires-python = ">=3.10"
+dependencies = [
+  "etf-strategy-admission>=0.1.0",
+  "numpy>=1.24,<3",
+  "pandas>=2.0,<3",
+  "pyyaml>=6.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=7.4",
+  "ruff>=0.6",
+  "mypy>=1.8",
+]
+
+[project.entry-points."etf_strategy_admission.intent_builders"]
+etf_absorption_hrp_v1 = "etf_strategy_lab.strategies.etf_absorption_hrp.etf_absorption_hrp:generate_intent"
+etf_all_weather_es_v1 = "etf_strategy_lab.strategies.etf_all_weather_es.etf_all_weather_es:generate_intent"
+etf_all_weather_trend_v1 = "etf_strategy_lab.strategies.etf_all_weather_trend.etf_all_weather_trend:generate_intent"
+etf_anchor_wide_grid_v1 = "etf_strategy_lab.strategies.etf_anchor_wide_grid.etf_anchor_wide_grid:generate_intent"
+etf_ashare_bab_erp_quality_v1 = "etf_strategy_lab.strategies.etf_ashare_bab_erp_quality.etf_ashare_bab_erp_quality:generate_intent"
+etf_bbi_broad_v1 = "etf_strategy_lab.strategies.etf_bbi_broad.etf_bbi_broad:generate_intent"
+etf_commodity_cta_v1 = "etf_strategy_lab.strategies.etf_commodity_cta.etf_commodity_cta:generate_intent"
+etf_contrarian_fear_greed_v1 = "etf_strategy_lab.strategies.etf_contrarian_fear_greed.etf_contrarian_fear_greed:generate_intent"
+etf_cta_donchian_v1 = "etf_strategy_lab.strategies.etf_cta_donchian.etf_cta_donchian:generate_intent"
+etf_dual_ma_gated_v1 = "etf_strategy_lab.strategies.etf_dual_ma_gated.etf_dual_ma_gated:generate_intent"
+etf_epo_lowcorr_v1 = "etf_strategy_lab.strategies.etf_epo_lowcorr.etf_epo_lowcorr:generate_intent"
+etf_erp_risk_parity_v1 = "etf_strategy_lab.strategies.etf_erp_risk_parity.etf_erp_risk_parity:generate_intent"
+etf_fixed_income_plus_v1 = "etf_strategy_lab.strategies.etf_fixed_income_plus.etf_fixed_income_plus:generate_intent"
+etf_global_offensive_trend_v1 = "etf_strategy_lab.strategies.etf_global_offensive_trend.etf_global_offensive_trend:generate_intent"
+etf_hrp_global_v1 = "etf_strategy_lab.strategies.etf_hrp_global.etf_hrp_global:generate_intent"
+etf_industry_rotation_v1 = "etf_strategy_lab.strategies.etf_industry_rotation.etf_industry_rotation:generate_intent"
+etf_lowvol_max_quality_v1 = "etf_strategy_lab.strategies.etf_lowvol_max_quality.etf_lowvol_max_quality:generate_intent"
+etf_lowvol_trend_beta_v1 = "etf_strategy_lab.strategies.etf_lowvol_trend_beta.etf_lowvol_trend_beta:generate_intent"
+etf_macro_curve_fx_erp_v1 = "etf_strategy_lab.strategies.etf_macro_curve_fx_erp.etf_macro_curve_fx_erp:generate_intent"
+etf_macro_rate_timing_v1 = "etf_strategy_lab.strategies.etf_macro_rate_timing.etf_macro_rate_timing:generate_intent"
+etf_momentum_classic_v1 = "etf_strategy_lab.strategies.etf_momentum_classic.etf_momentum_classic:generate_intent"
+etf_momentum_r2_v1 = "etf_strategy_lab.strategies.etf_momentum_r2.etf_momentum_r2:generate_intent"
+etf_momentum_return_v2 = "etf_strategy_lab.strategies.etf_momentum_return.etf_momentum_return:generate_intent"
+etf_momentum_rsrs_v1 = "etf_strategy_lab.strategies.etf_momentum_rsrs.etf_momentum_rsrs:generate_intent"
+etf_multi_sleeve_macd_v1 = "etf_strategy_lab.strategies.etf_multi_sleeve_macd.etf_multi_sleeve_macd:generate_intent"
+etf_option_vrp_skew_hrp_v1 = "etf_strategy_lab.strategies.etf_option_vrp_skew_hrp.etf_option_vrp_skew_hrp:generate_intent"
+etf_overnight_momentum_v1 = "etf_strategy_lab.strategies.etf_overnight_momentum.etf_overnight_momentum:generate_intent"
+etf_premium_discount_v1 = "etf_strategy_lab.strategies.etf_premium_discount.etf_premium_discount:generate_intent"
+etf_qdii_premium_guard_v1 = "etf_strategy_lab.strategies.etf_qdii_premium_guard.etf_qdii_premium_guard:generate_intent"
+etf_trend_risk_parity_v1 = "etf_strategy_lab.strategies.etf_trend_risk_parity.etf_trend_risk_parity:generate_intent"
+etf_uptrend_lowvol_pullback_v1 = "etf_strategy_lab.strategies.etf_uptrend_lowvol_pullback.etf_uptrend_lowvol_pullback:generate_intent"
+etf_usd_trend_gated_v1 = "etf_strategy_lab.strategies.etf_usd_trend_gated.etf_usd_trend_gated:generate_intent"
+etf_vol_managed_mm_v1 = "etf_strategy_lab.strategies.etf_vol_managed_mm.etf_vol_managed_mm:generate_intent"
+etf_vol_target_tsmom_v1 = "etf_strategy_lab.strategies.etf_vol_target_tsmom.etf_vol_target_tsmom:generate_intent"
+etf_zero_eq_defensive_parity_v1 = "etf_strategy_lab.strategies.etf_zero_eq_defensive_parity.etf_zero_eq_defensive_parity:generate_intent"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/etf_strategy_lab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.mypy]
+ignore_missing_imports = true
+explicit_package_bases = true
