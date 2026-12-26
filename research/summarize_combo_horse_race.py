@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from etf_strategy_lab.core_guards import atomic_write_text
+from etf_strategy_lab.core_guards import atomic_write_text, parse_trade_dates
 
 logger = logging.getLogger(__name__)
 
@@ -153,7 +153,9 @@ def _load_nav_series_from_state(combo_dir: Path) -> tuple[pd.Series, float | Non
                     df = pd.read_parquet(pnl_path)
                     if {"trade_date", "nav"}.issubset(df.columns):
                         for row in df.to_dict(orient="records"):
-                            ts = pd.to_datetime(row.get("trade_date"), errors="coerce")
+                            ts = parse_trade_dates(
+                                row.get("trade_date"), normalize=True, errors="coerce"
+                            )
                             nav_val = _opt_finite_float(row.get("nav"))
                             if pd.notna(ts) and nav_val is not None and nav_val > 0.0:
                                 nav_points[pd.Timestamp(ts).normalize()] = nav_val
@@ -178,7 +180,7 @@ def _load_nav_series_from_state(combo_dir: Path) -> tuple[pd.Series, float | Non
             if nav_val is None:
                 nav_val = _opt_finite_float(raw.get("nav"))
             if dt_str and nav_val is not None and nav_val > 0.0:
-                ts = pd.to_datetime(dt_str, errors="coerce")
+                ts = parse_trade_dates(dt_str, normalize=True, errors="coerce")
                 if pd.notna(ts):
                     nav_points[pd.Timestamp(ts).normalize()] = nav_val
             fee_val = _opt_finite_float(raw.get("total_fees"))
@@ -200,7 +202,9 @@ def _load_nav_series_from_state(combo_dir: Path) -> tuple[pd.Series, float | Non
                 df = pd.read_parquet(top_pq)
                 if {"trade_date", "nav"}.issubset(df.columns):
                     for row in df.to_dict(orient="records"):
-                        ts = pd.to_datetime(row.get("trade_date"), errors="coerce")
+                        ts = parse_trade_dates(
+                            row.get("trade_date"), normalize=True, errors="coerce"
+                        )
                         nav_val = _opt_finite_float(row.get("nav"))
                         if pd.notna(ts) and nav_val is not None and nav_val > 0.0:
                             nav_points[pd.Timestamp(ts).normalize()] = nav_val

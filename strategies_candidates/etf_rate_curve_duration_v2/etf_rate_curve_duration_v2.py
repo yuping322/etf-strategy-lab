@@ -11,6 +11,12 @@ from etf_strategy_admission.strategy_api import (
     make_target_portfolio,
 )
 
+from etf_strategy_lab.core_guards import (
+    is_active_on_latest,
+    normalize_close_wide,
+    parse_trade_dates,
+)
+
 
 def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     """Rotate across 10Y/5Y CGB, short-duration bond, and MMF via curve + Shibor hysteresis."""
@@ -20,6 +26,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     deadband_bps = max(0.0, float(signal.get("deadband_bps", 5.0)))
     min_hold_days = max(0, int(signal.get("min_hold_days", 15)))
     max_staleness_days = max(1, int(signal.get("max_macro_staleness_days", 15)))
+    max_ffill_days = max(0, int(signal.get("max_macro_ffill_days", 5)))
 
     long_bond_code = str(signal.get("long_bond_code", "511260.SH")).strip()
     mid_bond_code = str(signal.get("mid_bond_code", "511010.SH")).strip()
@@ -54,17 +61,36 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             reason_codes=("MACRO_BOND_YIELD_UNAVAILABLE",),
         )
 
-    as_of_ts = pd.Timestamp(request.context.as_of_date).normalize()
+    as_of_ts = parse_trade_dates(request.context.as_of_date, normalize=True, errors="coerce")
     mdf = macro_df.copy()
-    mdf["trade_date"] = pd.to_datetime(mdf["trade_date"])
-    mdf = mdf.loc[mdf["trade_date"].dt.normalize() <= as_of_ts]
+    mdf["trade_date"] = parse_trade_dates(mdf["trade_date"], normalize=True, errors="coerce")
+    mdf = mdf.loc[mdf["trade_date"].notna() & (mdf["trade_date"] <= as_of_ts)]
     mdf = mdf.sort_values("trade_date").drop_duplicates(subset=["trade_date"], keep="last")
+
+    raw_cn10 = pd.to_numeric(mdf["cn_10y"], errors="coerce").replace([np.inf, -np.inf], np.nan)
+    valid_raw_dates = mdf.loc[raw_cn10.notna(), "trade_date"]
+    if valid_raw_dates.empty:
+        return make_target_portfolio(
+            request,
+            pd.DataFrame(),
+            observations=pd.DataFrame(),
+            status="NO_REBALANCE",
+            reason_codes=("INSUFFICIENT_MACRO_RATE_HISTORY",),
+        )
+    last_raw_obs_dt = pd.Timestamp(valid_raw_dates.iloc[-1]).normalize()
+    if int((as_of_ts - last_raw_obs_dt).days) > max_staleness_days:
+        return make_target_portfolio(
+            request,
+            pd.DataFrame(),
+            observations=pd.DataFrame(),
+            status="NO_REBALANCE",
+            reason_codes=("STALE_MACRO_BOND_YIELD",),
+        )
 
     for col in ("cn_10y", "cn_2y", "cn_10y_2y_spread", "shibor_3m"):
         if col in mdf.columns:
-            mdf[col] = (
-                pd.to_numeric(mdf[col], errors="coerce").replace([np.inf, -np.inf], np.nan).ffill()
-            )
+            cleaned = pd.to_numeric(mdf[col], errors="coerce").replace([np.inf, -np.inf], np.nan)
+            mdf[col] = cleaned.ffill(limit=max_ffill_days) if max_ffill_days > 0 else cleaned
     mdf = mdf.dropna(subset=["cn_10y"])
     if mdf.empty:
         return make_target_portfolio(
@@ -129,15 +155,17 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     if prev_state is not None and min_hold_days > 0:
         last_rebal = getattr(prev_state, "last_rebalance_date", None)
         if last_rebal is not None:
-            held_days = int((as_of_ts - pd.Timestamp(last_rebal).normalize()).days)
-            if 0 <= held_days < min_hold_days and abs(rate_diff) <= 2.0 * db:
-                return make_target_portfolio(
-                    request,
-                    pd.DataFrame(),
-                    observations=pd.DataFrame(),
-                    status="NO_REBALANCE",
-                    reason_codes=("MIN_HOLD_HYSTERESIS_LOCK",),
-                )
+            last_rebal_ts = parse_trade_dates(last_rebal, normalize=True, errors="coerce")
+            if pd.notna(last_rebal_ts):
+                held_days = int((as_of_ts - last_rebal_ts).days)
+                if 0 <= held_days < min_hold_days and abs(rate_diff) <= 2.0 * db:
+                    return make_target_portfolio(
+                        request,
+                        pd.DataFrame(),
+                        observations=pd.DataFrame(),
+                        status="NO_REBALANCE",
+                        reason_codes=("MIN_HOLD_HYSTERESIS_LOCK",),
+                    )
 
     meta_by_code = {str(row["security_code"]): row for _, row in universe.iterrows()}
     candidate_codes = [
@@ -150,10 +178,10 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         if candidate_codes
         else pd.DataFrame()
     )
-    tradable: set[str] = set()
-    if not prices.empty and {"security_code", "close"}.issubset(prices.columns):
-        px = pd.to_numeric(prices["close"], errors="coerce").to_numpy(dtype=float)
-        tradable = set(prices.loc[np.isfinite(px) & (px > 0.0), "security_code"].astype(str))
+    close_wide = normalize_close_wide(
+        prices, as_of_date=request.context.as_of_date, positive_only=True
+    )
+    tradable = {c for c in close_wide.columns if is_active_on_latest(close_wide, c)}
     if not tradable:
         return make_target_portfolio(
             request,
@@ -193,6 +221,8 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             raw_weights[cash_leg] = 0.50
         elif cash_leg:
             raw_weights[cash_leg] = 1.0
+        elif short_leg:
+            raw_weights[short_leg] = 1.0
     else:
         # Deadband neutral zone: 5Y CGB core + short-duration buffer
         regime = "NEUTRAL_DEADBAND"

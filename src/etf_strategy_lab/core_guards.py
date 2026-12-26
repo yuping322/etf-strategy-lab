@@ -1,9 +1,10 @@
-"""L0 shared validation, time-series normalization, and simplex projection guards.
+"""L0 shared validation, time-series normalization, date parsing, and simplex projection guards.
 
-Centralizes input coercion, finite-value enforcement, index sorting/deduplication,
-unique-column checks, safe CAGR, and zero-leverage capped simplex projection so
-overlays, meta-allocators, and research scripts cannot silently misbehave on
-NaN/Inf/bool configs, duplicate columns, or unsorted DatetimeIndex inputs.
+Centralizes input coercion, finite-value enforcement, timezone-safe date parsing,
+index sorting/deduplication, unique-column checks, safe CAGR/drawdown, and
+zero-leverage capped simplex projection so overlays, candidates, and research
+scripts cannot silently misbehave on NaN/Inf/bool configs, duplicate columns,
+halted ETFs, or unsorted DatetimeIndex inputs.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import os
 import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -81,6 +82,90 @@ def coerce_finite_int(
     if max_value is not None and out > max_value:
         raise ValueError(f"{name} must be <= {max_value}, got {out}")
     return out
+
+
+def parse_trade_dates(
+    values: Any,
+    *,
+    normalize: bool = True,
+    errors: Literal["coerce", "raise"] = "coerce",
+    tz_local: str = "Asia/Shanghai",
+) -> Any:
+    """Parse date-like Series/Index/scalar into tz-naive normalized timestamps.
+
+    If inputs are timezone-aware, converts to ``tz_local`` before dropping tz info
+    so comparisons against tz-naive ``trade_date`` values never raise ``TypeError``.
+    """
+    parsed = pd.to_datetime(values, errors=errors)
+    if isinstance(parsed, pd.Series):
+        if isinstance(parsed.dtype, pd.DatetimeTZDtype):
+            parsed = parsed.dt.tz_convert(tz_local).dt.tz_localize(None)
+        if normalize:
+            parsed = parsed.dt.normalize()
+        return parsed
+    if isinstance(parsed, pd.DatetimeIndex):
+        if parsed.tz is not None:
+            parsed = parsed.tz_convert(tz_local).tz_localize(None)
+        if normalize:
+            parsed = parsed.normalize()
+        return parsed
+    if isinstance(parsed, pd.Timestamp):
+        if pd.isna(parsed):
+            return parsed
+        if parsed.tzinfo is not None:
+            parsed = parsed.tz_convert(tz_local).tz_localize(None)
+        if normalize:
+            parsed = parsed.normalize()
+        return parsed
+    return parsed
+
+
+def normalize_close_wide(
+    prices: pd.DataFrame,
+    *,
+    as_of_date: Any | None = None,
+    positive_only: bool = True,
+) -> pd.DataFrame:
+    """Build a strictly PIT-filtered, chronologically sorted close-price panel."""
+    if prices.empty or not {"trade_date", "security_code", "close"}.issubset(prices.columns):
+        return pd.DataFrame()
+    px = prices.copy()
+    px["trade_date"] = parse_trade_dates(px["trade_date"], normalize=True, errors="coerce")
+    px["security_code"] = px["security_code"].astype(str).str.strip()
+    px["close"] = pd.to_numeric(px["close"], errors="coerce").replace([np.inf, -np.inf], np.nan)
+    px = px.dropna(subset=["trade_date", "close"])
+    if positive_only:
+        px = px.loc[px["close"] > 0.0]
+    if as_of_date is not None:
+        as_of_ts = parse_trade_dates(as_of_date, normalize=True, errors="coerce")
+        if pd.notna(as_of_ts):
+            px = px.loc[px["trade_date"] <= as_of_ts]
+    if px.empty:
+        return pd.DataFrame()
+    return (
+        px.pivot_table(index="trade_date", columns="security_code", values="close", aggfunc="last")
+        .sort_index()
+        .replace([np.inf, -np.inf], np.nan)
+    )
+
+
+def is_active_on_latest(close_wide: pd.DataFrame, code: str) -> bool:
+    """Return True iff ``code`` has a finite positive price on the latest session."""
+    if close_wide.empty or code not in close_wide.columns:
+        return False
+    val = close_wide[code].iloc[-1]
+    return bool(pd.notna(val) and np.isfinite(float(val)) and float(val) > 0.0)
+
+
+def safe_drawdown(nav: np.ndarray) -> np.ndarray:
+    """Compute non-positive drawdown array without divide-by-zero RuntimeWarnings."""
+    arr = np.asarray(nav, dtype=float)
+    if arr.size == 0:
+        return np.array([], dtype=float)
+    peak = np.maximum.accumulate(arr)
+    ratio = np.divide(arr, peak, out=np.zeros_like(arr), where=peak > 0.0)
+    dd = np.where(peak > 0.0, ratio - 1.0, -1.0)
+    return np.clip(dd, -1.0, 0.0)
 
 
 def ensure_unique_columns(df: pd.DataFrame, name: str = "frame") -> pd.DataFrame:

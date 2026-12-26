@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 from etf_strategy_admission.strategy_api import (
     IntentBuildResult,
     StrategyRequest,
     make_target_portfolio,
+)
+
+from etf_strategy_lab.core_guards import (
+    is_active_on_latest,
+    normalize_close_wide,
+    parse_trade_dates,
 )
 
 
@@ -18,6 +26,7 @@ def _resolve_pit_qdii_premiums(
     *,
     dataset_name: str,
     nav_lag_sessions: int,
+    max_staleness_days: int = 15,
 ) -> dict[str, float]:
     """Extract strictly point-in-time (T-lag / ann_date < as_of_date) QDII premium rates."""
     try:
@@ -27,22 +36,34 @@ def _resolve_pit_qdii_premiums(
     if nav_df.empty or "security_code" not in nav_df.columns:
         return {}
 
-    date_col = "trade_date" if "trade_date" in nav_df.columns else (
-        "nav_date" if "nav_date" in nav_df.columns else None
+    date_col = (
+        "trade_date"
+        if "trade_date" in nav_df.columns
+        else ("nav_date" if "nav_date" in nav_df.columns else None)
     )
     if date_col is None:
         return {}
 
-    as_of_ts = pd.Timestamp(request.context.as_of_date).normalize()
-    df = nav_df.copy()
-    df[date_col] = pd.to_datetime(df[date_col], errors="coerce").dt.normalize()
-    df = df.dropna(subset=[date_col])
+    as_of_ts = parse_trade_dates(request.context.as_of_date, normalize=True, errors="coerce")
+    if pd.isna(as_of_ts):
+        return {}
 
-    # Strict PIT filtering: honor ann_date when available, else enforce T-lag session cutoff.
+    df = nav_df.copy()
+    df[date_col] = parse_trade_dates(df[date_col], normalize=True, errors="coerce")
+    df["security_code"] = df["security_code"].astype(str).str.strip()
+    df = df.dropna(subset=[date_col])
+    df = df.loc[df[date_col] <= as_of_ts]
+    if df.empty:
+        return {}
+
+    # Strict PIT filtering: honor ann_date when populated, else enforce T-lag session cutoff.
+    used_ann_date = False
     if "ann_date" in df.columns:
-        df["ann_date"] = pd.to_datetime(df["ann_date"], errors="coerce").dt.normalize()
-        df = df.loc[df["ann_date"].notna() & (df["ann_date"] < as_of_ts)]
-    else:
+        df["ann_date"] = parse_trade_dates(df["ann_date"], normalize=True, errors="coerce")
+        if df["ann_date"].notna().any():
+            df = df.loc[df["ann_date"].notna() & (df["ann_date"] < as_of_ts)]
+            used_ann_date = True
+    if not used_ann_date:
         valid_dates = close_wide.index[close_wide.index <= as_of_ts]
         if len(valid_dates) <= nav_lag_sessions:
             return {}
@@ -52,27 +73,33 @@ def _resolve_pit_qdii_premiums(
     if df.empty:
         return {}
 
-    df = df.sort_values(date_col)
+    df = df.sort_values(date_col).drop_duplicates(subset=["security_code", date_col], keep="last")
     premiums: dict[str, float] = {}
     for code in codes:
-        sub = df.loc[df["security_code"].astype(str).str.strip() == code]
+        sub = df.loc[df["security_code"] == code]
         if sub.empty:
             continue
         last_row = sub.iloc[-1]
+        row_dt = pd.Timestamp(last_row[date_col]).normalize()
+        if int((as_of_ts - row_dt).days) > max_staleness_days:
+            # Fail-closed when NAV feed is present but stale beyond cap
+            premiums[code] = float("inf")
+            continue
         if "premium_rate" in sub.columns and pd.notna(last_row["premium_rate"]):
             val = float(pd.to_numeric(last_row["premium_rate"], errors="coerce"))
-            if np.isfinite(val):
+            if math.isfinite(val):
                 premiums[code] = val
                 continue
-        nav_col = "unit_nav" if "unit_nav" in sub.columns else (
-            "nav" if "nav" in sub.columns else None
+        nav_col = (
+            "unit_nav"
+            if "unit_nav" in sub.columns
+            else ("nav" if "nav" in sub.columns else None)
         )
         if nav_col is not None and pd.notna(last_row[nav_col]) and code in close_wide.columns:
             nav_val = float(pd.to_numeric(last_row[nav_col], errors="coerce"))
-            row_dt = last_row[date_col]
-            if np.isfinite(nav_val) and nav_val > 0.0 and row_dt in close_wide.index:
+            if math.isfinite(nav_val) and nav_val > 0.0 and row_dt in close_wide.index:
                 px_val = float(close_wide.loc[row_dt, code])
-                if np.isfinite(px_val) and px_val > 0.0:
+                if math.isfinite(px_val) and px_val > 0.0:
                     premiums[code] = px_val / nav_val - 1.0
     return premiums
 
@@ -92,6 +119,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     use_prem_guard = bool(signal.get("use_prem_guard", True))
     max_buy_premium = float(signal.get("max_buy_premium", 0.025))
     nav_lag_sessions = max(1, int(signal.get("nav_lag_sessions", 2)))
+    max_nav_staleness_days = max(1, int(signal.get("max_nav_staleness_days", 15)))
     nav_dataset_name = str(signal.get("nav_dataset_name", "etf_qdii_nav")).strip()
     cash_code = str(signal.get("cash_code", "511880.SH")).strip()
 
@@ -112,24 +140,10 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         if candidate_codes
         else pd.DataFrame()
     )
-    if prices.empty or not {"trade_date", "security_code", "close"}.issubset(prices.columns):
-        return make_target_portfolio(
-            request,
-            pd.DataFrame(),
-            observations=pd.DataFrame(),
-            status="NO_REBALANCE",
-            reason_codes=("INSUFFICIENT_PRICE_HISTORY",),
-        )
-
-    px = prices.copy()
-    px["trade_date"] = pd.to_datetime(px["trade_date"])
-    px["close"] = pd.to_numeric(px["close"], errors="coerce")
-    close_wide = (
-        px.pivot_table(index="trade_date", columns="security_code", values="close", aggfunc="last")
-        .sort_index()
-        .replace([np.inf, -np.inf], np.nan)
+    close_wide = normalize_close_wide(
+        prices, as_of_date=request.context.as_of_date, positive_only=True
     )
-    if len(close_wide) < max(ma_window, vol_window) + 1:
+    if close_wide.empty or len(close_wide) < max(ma_window, vol_window) + 1:
         return make_target_portfolio(
             request,
             pd.DataFrame(),
@@ -163,6 +177,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             exus_codes,
             dataset_name=nav_dataset_name,
             nav_lag_sessions=nav_lag_sessions,
+            max_staleness_days=max_nav_staleness_days,
         )
         if use_prem_guard
         else {}
@@ -171,7 +186,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     risky_weights: dict[str, float] = {}
     scores: dict[str, float] = {}
     for code in exus_codes:
-        if code not in meta_by_code or code not in close_wide.columns:
+        if code not in meta_by_code or not is_active_on_latest(close_wide, code):
             continue
         s_px = close_wide[code].dropna()
         s_ret = rets[code].dropna().tail(vol_window)
@@ -180,7 +195,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         last_close = float(s_px.iloc[-1])
         ma_val = float(s_px.tail(ma_window).mean())
         ann_vol = float(s_ret.std(ddof=1) * np.sqrt(252.0))
-        if not (np.isfinite(last_close) and np.isfinite(ma_val) and np.isfinite(ann_vol)):
+        if not (math.isfinite(last_close) and math.isfinite(ma_val) and math.isfinite(ann_vol)):
             continue
         if ma_val <= 0.0 or ann_vol <= 0.0:
             continue
@@ -191,7 +206,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         scores[code] = (last_close / ma_val - 1.0) if not prem_blocked else -1.0
         if trend_ok and not prem_blocked:
             w = min(max_single_weight, target_asset_vol / max(ann_vol, vol_floor))
-            if np.isfinite(w) and w > 0.0:
+            if math.isfinite(w) and w > 0.0:
                 risky_weights[code] = float(w)
 
     total_risky = sum(risky_weights.values())
@@ -202,7 +217,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     final_weights = dict(risky_weights)
     idle = max(0.0, 1.0 - total_risky)
     cash_target = 0.0
-    if cash_code in meta_by_code and idle > 1e-12:
+    if cash_code in meta_by_code and is_active_on_latest(close_wide, cash_code) and idle > 1e-12:
         final_weights[cash_code] = idle
     else:
         cash_target = idle

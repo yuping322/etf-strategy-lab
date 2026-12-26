@@ -10,6 +10,12 @@ from etf_strategy_admission.strategy_api import (
     make_target_portfolio,
 )
 
+from etf_strategy_lab.core_guards import (
+    is_active_on_latest,
+    normalize_close_wide,
+    parse_trade_dates,
+)
+
 
 def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     """Pair trend-gated domestic dividend ETFs with lagged CN10Y bond duration rotation."""
@@ -29,6 +35,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     rate_lag = max(1, int(signal.get("rate_lag_sessions", 1)))
     deadband_bps = max(0.0, float(signal.get("deadband_bps", 5.0)))
     max_staleness_days = max(1, int(signal.get("max_macro_staleness_days", 15)))
+    max_ffill_days = max(0, int(signal.get("max_macro_ffill_days", 5)))
 
     universe = request.data.universe()
     if universe.empty:
@@ -53,14 +60,32 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             reason_codes=("MACRO_BOND_YIELD_UNAVAILABLE",),
         )
 
-    as_of_ts = pd.Timestamp(request.context.as_of_date).normalize()
+    as_of_ts = parse_trade_dates(request.context.as_of_date, normalize=True, errors="coerce")
     mdf = macro_df.copy()
-    mdf["trade_date"] = pd.to_datetime(mdf["trade_date"])
-    mdf = mdf.loc[mdf["trade_date"].dt.normalize() <= as_of_ts]
+    mdf["trade_date"] = parse_trade_dates(mdf["trade_date"], normalize=True, errors="coerce")
+    mdf = mdf.loc[mdf["trade_date"].notna() & (mdf["trade_date"] <= as_of_ts)]
     mdf = mdf.sort_values("trade_date").drop_duplicates(subset=["trade_date"], keep="last")
-    mdf["cn_10y"] = (
-        pd.to_numeric(mdf["cn_10y"], errors="coerce").replace([np.inf, -np.inf], np.nan).ffill()
-    )
+    raw_cn10 = pd.to_numeric(mdf["cn_10y"], errors="coerce").replace([np.inf, -np.inf], np.nan)
+    valid_raw_dates = mdf.loc[raw_cn10.notna(), "trade_date"]
+    if valid_raw_dates.empty:
+        return make_target_portfolio(
+            request,
+            pd.DataFrame(),
+            observations=pd.DataFrame(),
+            status="NO_REBALANCE",
+            reason_codes=("INSUFFICIENT_MACRO_RATE_HISTORY",),
+        )
+    last_raw_obs_dt = pd.Timestamp(valid_raw_dates.iloc[-1]).normalize()
+    if int((as_of_ts - last_raw_obs_dt).days) > max_staleness_days:
+        return make_target_portfolio(
+            request,
+            pd.DataFrame(),
+            observations=pd.DataFrame(),
+            status="NO_REBALANCE",
+            reason_codes=("STALE_MACRO_BOND_YIELD",),
+        )
+
+    mdf["cn_10y"] = raw_cn10.ffill(limit=max_ffill_days) if max_ffill_days > 0 else raw_cn10
     mdf = mdf.dropna(subset=["cn_10y"])
     if mdf.empty:
         return make_target_portfolio(
@@ -111,7 +136,10 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         if candidate_codes
         else pd.DataFrame()
     )
-    if prices.empty or not {"trade_date", "security_code", "close"}.issubset(prices.columns):
+    close_wide = normalize_close_wide(
+        prices, as_of_date=request.context.as_of_date, positive_only=True
+    )
+    if close_wide.empty:
         return make_target_portfolio(
             request,
             pd.DataFrame(),
@@ -119,16 +147,11 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             status="NO_REBALANCE",
             reason_codes=("INSUFFICIENT_PRICE_HISTORY",),
         )
-
-    px = prices.copy()
-    px["trade_date"] = pd.to_datetime(px["trade_date"])
-    px["close"] = pd.to_numeric(px["close"], errors="coerce")
-    close_wide = (
-        px.pivot_table(index="trade_date", columns="security_code", values="close", aggfunc="last")
-        .sort_index()
-        .replace([np.inf, -np.inf], np.nan)
-    )
-    tradable = {c for c in close_wide.columns if close_wide[c].dropna().size >= 20}
+    tradable = {
+        c
+        for c in close_wide.columns
+        if is_active_on_latest(close_wide, c) and close_wide[c].dropna().size >= 20
+    }
     if not tradable:
         return make_target_portfolio(
             request,

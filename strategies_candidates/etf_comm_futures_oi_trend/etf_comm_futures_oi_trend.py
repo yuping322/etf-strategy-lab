@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 from etf_strategy_admission.strategy_api import (
     IntentBuildResult,
     StrategyRequest,
     make_target_portfolio,
+)
+
+from etf_strategy_lab.core_guards import (
+    is_active_on_latest,
+    normalize_close_wide,
+    parse_trade_dates,
 )
 
 DEFAULT_OI_SYMBOL_MAP: dict[str, str] = {
@@ -27,6 +35,7 @@ def _resolve_oi_multipliers(
     oi_slow_window: int,
     no_oi_scale: float,
     missing_oi_scale: float,
+    max_staleness_days: int = 15,
 ) -> dict[str, float]:
     """Resolve strictly T-1 lagged futures OI expansion multipliers per commodity ETF."""
     try:
@@ -50,26 +59,43 @@ def _resolve_oi_multipliers(
     if val_col is None or key_col is None:
         return {code: missing_oi_scale for code in comm_codes}
 
-    as_of_ts = pd.Timestamp(request.context.as_of_date).normalize()
+    as_of_ts = parse_trade_dates(request.context.as_of_date, normalize=True, errors="coerce")
+    if pd.isna(as_of_ts):
+        return {code: missing_oi_scale for code in comm_codes}
+
     df = oi_df.copy()
-    df["trade_date"] = pd.to_datetime(df["trade_date"], errors="coerce").dt.normalize()
-    df[val_col] = pd.to_numeric(df[val_col], errors="coerce")
+    df["trade_date"] = parse_trade_dates(df["trade_date"], normalize=True, errors="coerce")
+    df[val_col] = pd.to_numeric(df[val_col], errors="coerce").replace([np.inf, -np.inf], np.nan)
     # Strict T-1 causal filter to avoid same-day futures settlement OI look-ahead.
-    df = df.loc[df["trade_date"].notna() & (df["trade_date"] < as_of_ts)].sort_values("trade_date")
+    df = df.loc[
+        df["trade_date"].notna()
+        & (df["trade_date"] < as_of_ts)
+        & df[val_col].notna()
+        & (df[val_col] > 0.0)
+    ].sort_values("trade_date")
     if df.empty:
         return {code: missing_oi_scale for code in comm_codes}
 
-    key_series = df[key_col].astype(str).str.strip()
+    df["_key"] = df[key_col].astype(str).str.strip()
     out: dict[str, float] = {}
     for code in comm_codes:
         mapped_sym = symbol_map.get(code, code)
-        sub = df.loc[(key_series == code) | (key_series == mapped_sym)][val_col].dropna()
-        if len(sub) < oi_slow_window:
+        sub_df = (
+            df.loc[(df["_key"] == code) | (df["_key"] == mapped_sym)]
+            .drop_duplicates(subset=["trade_date"], keep="last")
+            .sort_values("trade_date")
+        )
+        if len(sub_df) < oi_slow_window:
             out[code] = missing_oi_scale
             continue
+        last_oi_dt = pd.Timestamp(sub_df["trade_date"].iloc[-1]).normalize()
+        if int((as_of_ts - last_oi_dt).days) > max_staleness_days:
+            out[code] = missing_oi_scale
+            continue
+        sub = sub_df[val_col]
         oi_fast = float(sub.tail(oi_fast_window).mean())
         oi_slow = float(sub.tail(oi_slow_window).mean())
-        if not (np.isfinite(oi_fast) and np.isfinite(oi_slow)):
+        if not (math.isfinite(oi_fast) and math.isfinite(oi_slow)):
             out[code] = missing_oi_scale
             continue
         out[code] = 1.0 if oi_fast > oi_slow else no_oi_scale
@@ -94,6 +120,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     oi_slow_window = max(oi_fast_window, int(signal.get("oi_slow_window", 60)))
     no_oi_scale = float(np.clip(float(signal.get("no_oi_scale", 0.50)), 0.0, 1.0))
     missing_oi_scale = float(np.clip(float(signal.get("missing_oi_scale", 1.0)), 0.0, 1.0))
+    max_oi_staleness_days = max(1, int(signal.get("max_oi_staleness_days", 15)))
     oi_dataset_name = str(signal.get("oi_dataset_name", "futures_open_interest")).strip()
     raw_map = signal.get("oi_symbol_map", DEFAULT_OI_SYMBOL_MAP)
     symbol_map = (
@@ -120,24 +147,10 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         if candidate_codes
         else pd.DataFrame()
     )
-    if prices.empty or not {"trade_date", "security_code", "close"}.issubset(prices.columns):
-        return make_target_portfolio(
-            request,
-            pd.DataFrame(),
-            observations=pd.DataFrame(),
-            status="NO_REBALANCE",
-            reason_codes=("INSUFFICIENT_PRICE_HISTORY",),
-        )
-
-    px = prices.copy()
-    px["trade_date"] = pd.to_datetime(px["trade_date"])
-    px["close"] = pd.to_numeric(px["close"], errors="coerce")
-    close_wide = (
-        px.pivot_table(index="trade_date", columns="security_code", values="close", aggfunc="last")
-        .sort_index()
-        .replace([np.inf, -np.inf], np.nan)
+    close_wide = normalize_close_wide(
+        prices, as_of_date=request.context.as_of_date, positive_only=True
     )
-    if len(close_wide) < max(ma_slow, vol_window) + 1:
+    if close_wide.empty or len(close_wide) < max(ma_slow, vol_window) + 1:
         return make_target_portfolio(
             request,
             pd.DataFrame(),
@@ -158,6 +171,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             oi_slow_window=oi_slow_window,
             no_oi_scale=no_oi_scale,
             missing_oi_scale=missing_oi_scale,
+            max_staleness_days=max_oi_staleness_days,
         )
         if use_oi_confirmation
         else {code: 1.0 for code in comm_codes}
@@ -167,7 +181,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     risky_weights: dict[str, float] = {}
     scores: dict[str, float] = {}
     for code in comm_codes:
-        if code not in meta_by_code or code not in close_wide.columns:
+        if code not in meta_by_code or not is_active_on_latest(close_wide, code):
             continue
         s_px = close_wide[code].dropna()
         s_ret = rets[code].dropna().tail(vol_window)
@@ -178,10 +192,10 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         slow_val = float(s_px.tail(ma_slow).mean())
         ann_vol = float(s_ret.std(ddof=1) * np.sqrt(252.0))
         if not (
-            np.isfinite(last_close)
-            and np.isfinite(fast_val)
-            and np.isfinite(slow_val)
-            and np.isfinite(ann_vol)
+            math.isfinite(last_close)
+            and math.isfinite(fast_val)
+            and math.isfinite(slow_val)
+            and math.isfinite(ann_vol)
         ):
             continue
         if fast_val <= 0.0 or slow_val <= 0.0 or ann_vol <= 0.0:
@@ -192,7 +206,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         scores[code] = mult if dual_trend else 0.0
         if dual_trend:
             w = min(max_single_weight, mult * (target_vol / max(ann_vol, vol_floor)) / n_pool)
-            if np.isfinite(w) and w > 0.0:
+            if math.isfinite(w) and w > 0.0:
                 risky_weights[code] = float(w)
 
     total_risky = sum(risky_weights.values())
@@ -203,7 +217,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     final_weights = dict(risky_weights)
     idle = max(0.0, 1.0 - total_risky)
     cash_target = 0.0
-    if cash_code in meta_by_code and idle > 1e-12:
+    if cash_code in meta_by_code and is_active_on_latest(close_wide, cash_code) and idle > 1e-12:
         final_weights[cash_code] = idle
     else:
         cash_target = idle

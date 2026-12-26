@@ -260,11 +260,16 @@ def fetch_etf_nav_premium(
         nav["security_code"] = str(code)
         nav["trade_date"] = nav["nav_date"]
         nav["close"] = [price_map.get((dt, code), np.nan) for dt in nav["nav_date"]]
-        nav["premium_pct"] = np.where(
-            (nav["unit_nav"] > 0) & nav["close"].notna(),
-            nav["close"] / nav["unit_nav"] - 1.0,
-            np.nan,
+        valid_nav = (nav["unit_nav"] > 0) & nav["close"].notna()
+        close_arr = nav["close"].to_numpy(dtype=float)
+        unit_arr = nav["unit_nav"].to_numpy(dtype=float)
+        ratio = np.divide(
+            close_arr,
+            unit_arr,
+            out=np.full(len(nav), np.nan, dtype=float),
+            where=valid_nav.to_numpy(dtype=bool),
         )
+        nav["premium_pct"] = np.where(valid_nav, ratio - 1.0, np.nan)
         # Strictly PIT: missing/same-day ann_date means NAV is known post-close (19:00 CST)
         same_or_earlier = nav["ann_date"].le(nav["nav_date"])
         nav["known_at"] = pd.to_datetime(
@@ -594,7 +599,7 @@ def fetch_macro_curve_fx_and_valuation(
     )
     for col in ("cn_2y", "cn_10y", "us_2y", "us_10y", "usd_cnh", "shibor_3m"):
         if col in macro.columns:
-            macro[col] = macro[col].ffill()
+            macro[col] = macro[col].ffill(limit=5)
     macro["cn_10y_2y_spread"] = macro["cn_10y"] - macro["cn_2y"]
     macro["us_10y_2y_spread"] = macro["us_10y"] - macro["us_2y"]
     # US 2Y/10Y and USD/CNH close after CN market close: strictly PIT T+1 08:00 CST

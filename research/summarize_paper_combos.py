@@ -27,6 +27,7 @@ from etf_strategy_lab.core_guards import (
     atomic_write_text,
     normalize_time_series,
     optional_finite_float,
+    parse_trade_dates,
     safe_cagr,
 )
 
@@ -186,8 +187,9 @@ def compute_asset_mix(
         return buckets
     work = h.copy()
     if w_col == "market_value" and "trade_date" in work.columns and "nav" in pnl_df.columns:
-        nav_map = pnl_df.set_index(pd.to_datetime(pnl_df["trade_date"]))["nav"].to_dict()
-        work["_nav"] = pd.to_datetime(work["trade_date"]).map(nav_map)
+        pnl_dates = parse_trade_dates(pnl_df["trade_date"], normalize=True)
+        nav_map = pnl_df.set_index(pnl_dates)["nav"].to_dict()
+        work["_nav"] = parse_trade_dates(work["trade_date"], normalize=True).map(nav_map)
         mv = pd.to_numeric(work["market_value"], errors="coerce")
         nv = pd.to_numeric(work["_nav"], errors="coerce").replace(0.0, np.nan)
         work["_w"] = mv / nv
@@ -195,11 +197,11 @@ def compute_asset_mix(
         work["_w"] = pd.to_numeric(work[w_col], errors="coerce")
     work["_bucket"] = work["security_code"].astype(str).map(lambda c: sleeve_map.get(c, "a_equity"))
     if "trade_date" in work.columns:
-        work["_td"] = pd.to_datetime(work["trade_date"]).dt.normalize()
+        work["_td"] = parse_trade_dates(work["trade_date"], normalize=True)
         daily_b = work.groupby(["_td", "_bucket"])["_w"].sum().unstack(fill_value=0.0)
         if "trade_date" in pnl_df.columns and not pnl_df.empty:
             all_dates = pd.DatetimeIndex(
-                sorted(pd.to_datetime(pnl_df["trade_date"]).dt.normalize().unique())
+                sorted(parse_trade_dates(pnl_df["trade_date"], normalize=True).dropna().unique())
             )
             daily_b = daily_b.reindex(all_dates, fill_value=0.0)
         for col in buckets:
@@ -229,10 +231,9 @@ def build_dashboard(root: Path, *, catalog_path: Path | None = None) -> dict[str
             continue
         s = pd.Series(
             pd.to_numeric(pnl["nav"], errors="coerce").to_numpy(dtype=float),
-            index=pd.to_datetime(pnl["trade_date"]),
-        ).sort_index()
-        s_valid = s.dropna()
-        s_valid = s_valid[np.isfinite(s_valid) & (s_valid > 0.0)]
+            index=parse_trade_dates(pnl["trade_date"], normalize=True),
+        )
+        s_valid = normalize_time_series(s, positive_only=True)
         if not s_valid.empty:
             nav_series[name] = s_valid / float(s_valid.iloc[0])
         yrs = max((len(s_valid) - 1) / 242.0, 1e-6) if len(s_valid) > 1 else 0.0

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 from etf_strategy_admission.strategy_api import (
@@ -10,19 +12,30 @@ from etf_strategy_admission.strategy_api import (
     make_target_portfolio,
 )
 
+from etf_strategy_lab.core_guards import (
+    is_active_on_latest,
+    normalize_close_wide,
+)
+
 
 def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     """Allocate long-only continuous multi-horizon TSMOM scaled by EWMA volatility."""
     signal = request.runtime.signal_config
-    horizons = tuple(int(h) for h in signal.get("tsmom_horizons", [20, 60, 120, 252]))
+    horizons = tuple(max(5, int(h)) for h in signal.get("tsmom_horizons", [20, 60, 120, 252]))
+    if not horizons:
+        horizons = (20, 60, 120, 252)
     ewma_span = max(10, int(signal.get("ewma_span", 60)))
     target_vol = max(0.02, float(signal.get("target_vol", 0.08)))
     vol_floor = max(0.02, float(signal.get("vol_floor", 0.04)))
     cash_code = str(signal.get("cash_code", "511880.SH")).strip()
-    max_single = (
-        float(request.runtime.max_single_etf_weight)
-        if request.runtime.max_single_etf_weight is not None
-        else float(signal.get("max_single_weight", 0.20))
+    max_single = float(
+        np.clip(
+            float(request.runtime.max_single_etf_weight)
+            if request.runtime.max_single_etf_weight is not None
+            else float(signal.get("max_single_weight", 0.20)),
+            0.05,
+            1.0,
+        )
     )
 
     universe = request.data.universe()
@@ -38,25 +51,11 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     meta_by_code = {str(row["security_code"]): row for _, row in universe.iterrows()}
     all_codes = list(meta_by_code.keys())
     prices = request.data.history(all_codes, fields=["close"])
-    if prices.empty or not {"trade_date", "security_code", "close"}.issubset(prices.columns):
-        return make_target_portfolio(
-            request,
-            pd.DataFrame(),
-            observations=pd.DataFrame(),
-            status="NO_REBALANCE",
-            reason_codes=("INSUFFICIENT_PRICE_HISTORY",),
-        )
-
-    px = prices.copy()
-    px["trade_date"] = pd.to_datetime(px["trade_date"])
-    px["close"] = pd.to_numeric(px["close"], errors="coerce")
-    close_wide = (
-        px.pivot_table(index="trade_date", columns="security_code", values="close", aggfunc="last")
-        .sort_index()
-        .replace([np.inf, -np.inf], np.nan)
+    close_wide = normalize_close_wide(
+        prices, as_of_date=request.context.as_of_date, positive_only=True
     )
     min_h = min(horizons)
-    if len(close_wide) < max(min_h, ewma_span) + 2:
+    if close_wide.empty or len(close_wide) < max(min_h, ewma_span) + 2:
         return make_target_portfolio(
             request,
             pd.DataFrame(),
@@ -67,7 +66,9 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
 
     close_wide = close_wide.where(close_wide > 0.0)
     rets = close_wide.pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan)
-    risky_codes = [c for c in meta_by_code if c != cash_code and c in close_wide.columns]
+    risky_codes = [
+        c for c in meta_by_code if c != cash_code and is_active_on_latest(close_wide, c)
+    ]
 
     raw_weights: dict[str, float] = {}
     scores: dict[str, float] = {}
@@ -79,15 +80,18 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         ewma_daily_vol = float(
             s_ret.ewm(span=ewma_span, min_periods=min(20, ewma_span)).std().iloc[-1]
         )
-        if not np.isfinite(ewma_daily_vol) or ewma_daily_vol <= 1e-6:
+        if not math.isfinite(ewma_daily_vol) or ewma_daily_vol <= 1e-6:
             continue
         ann_vol = max(ewma_daily_vol * np.sqrt(243.0), vol_floor)
 
         sigs: list[float] = []
         for h in horizons:
             if len(s_px) > h:
-                ret_h = float(s_px.iloc[-1] / s_px.iloc[-1 - h] - 1.0)
-                if np.isfinite(ret_h):
+                prev_px = float(s_px.iloc[-1 - h])
+                if prev_px <= 0.0:
+                    continue
+                ret_h = float(s_px.iloc[-1] / prev_px - 1.0)
+                if math.isfinite(ret_h):
                     z_h = ret_h / (ewma_daily_vol * np.sqrt(float(h)))
                     sigs.append(float(np.tanh(z_h)))
         if not sigs:
@@ -107,11 +111,8 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         w_vec = np.array([norm_w[c] for c in sel_cols], dtype=float)
         port_ret = rets[sel_cols].dropna().tail(ewma_span)
         if len(port_ret) >= 15:
-            realized_vol = float(
-                np.std(port_ret.to_numpy(dtype=float) @ w_vec, ddof=1) * np.sqrt(243.0)
-            )
-            if not np.isfinite(realized_vol):
-                realized_vol = target_vol
+            rv = float(np.std(port_ret.to_numpy(dtype=float) @ w_vec, ddof=1) * np.sqrt(243.0))
+            realized_vol = rv if math.isfinite(rv) else target_vol
         else:
             realized_vol = target_vol
         # Also scale by average positive signal strength so weak trends hold more cash
@@ -124,7 +125,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     total_risky = sum(final_weights.values())
     idle = max(0.0, 1.0 - total_risky)
     cash_target = 0.0
-    if cash_code in meta_by_code and idle > 1e-12:
+    if cash_code in meta_by_code and is_active_on_latest(close_wide, cash_code) and idle > 1e-12:
         final_weights[cash_code] = idle
     else:
         cash_target = idle

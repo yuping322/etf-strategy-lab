@@ -24,8 +24,11 @@ import yaml
 
 from etf_strategy_lab.core_guards import (
     atomic_write_text,
+    coerce_finite_int,
     normalize_time_series,
+    parse_trade_dates,
     safe_cagr,
+    safe_drawdown,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -53,8 +56,7 @@ def compute_window_metrics(nav_series: pd.Series, start: str, end: str) -> dict[
     rets = sub.pct_change(fill_method=None).dropna()
     vol = float(rets.std(ddof=1) * np.sqrt(252.0)) if len(rets) > 2 else 0.0
     sr = float((rets.mean() * 252.0) / vol) if vol > 1e-9 else 0.0
-    peak = np.maximum.accumulate(vals)
-    mdd = float(np.min(vals / peak - 1.0))
+    mdd = float(np.min(safe_drawdown(vals)))
     calmar = float(cagr / abs(mdd)) if abs(mdd) > 1e-6 else 0.0
     return {
         "n": int(len(sub)),
@@ -75,10 +77,14 @@ def block_bootstrap_tail_risk(
     seed: int = 42,
 ) -> dict[str, float]:
     """Circular block bootstrap estimating tail MDD and Sharpe quantiles."""
+    n_trials = coerce_finite_int(n_trials, "n_trials", min_value=1)
+    block_size = coerce_finite_int(block_size, "block_size", min_value=1)
+    seed = coerce_finite_int(seed, "seed", min_value=0)
     rets = (
         pd.to_numeric(daily_returns, errors="coerce")
         .replace([np.inf, -np.inf], np.nan)
         .dropna()
+        .clip(lower=-1.0)
         .to_numpy(dtype=float)
     )
     n = len(rets)
@@ -91,7 +97,11 @@ def block_bootstrap_tail_risk(
             "cagr_p05": 0.0,
             "sr_p05": 0.0,
         }
-    h = int(horizon_days or n)
+    h = (
+        coerce_finite_int(horizon_days, "horizon_days", min_value=2)
+        if horizon_days is not None
+        else n
+    )
     n_blocks = int(np.ceil(h / block_size))
     rng = np.random.default_rng(seed)
 
@@ -105,9 +115,8 @@ def block_bootstrap_tail_risk(
         idx = (starts[:, None] + offsets[None, :]).ravel()[:h] % n
         sample = rets[idx]
         nav = np.cumprod(1.0 + sample)
-        peak = np.maximum.accumulate(nav)
-        dd_arr = np.where(peak > 0.0, nav / peak - 1.0, -1.0)
-        mdds[k] = float(np.clip(np.min(dd_arr), -1.0, 0.0))
+        dd_arr = safe_drawdown(nav)
+        mdds[k] = float(np.min(dd_arr))
         yrs = max(h / 252.0, 1e-6)
         cagrs[k] = safe_cagr(float(nav[-1]), yrs)
         vol = float(np.std(sample, ddof=1) * np.sqrt(252.0))
@@ -134,22 +143,37 @@ def combine_strategy_navs(
     rebalance_freq: str = "M",
 ) -> dict[str, Any]:
     """Combine aligned daily NAV curves with periodic rebalancing and crisis diagnostics."""
+    if rebalance_freq not in {"M", "W"}:
+        raise ValueError(f"Unsupported rebalance_freq: {rebalance_freq!r} (expected 'M' or 'W')")
     clean_map = {
         str(k): normalize_time_series(v, positive_only=True)
         for k, v in nav_map.items()
     }
-    df_nav = pd.DataFrame(clean_map).sort_index().ffill().dropna()
-    rets = df_nav.pct_change(fill_method=None).dropna()
     cols = [
         c
         for c in weights
-        if c in rets.columns
+        if c in clean_map
+        and not clean_map[c].empty
         and not isinstance(weights[c], bool)
         and np.isfinite(float(weights[c]))
         and float(weights[c]) > 0.0
     ]
     if not cols:
         raise ValueError("combine_strategy_navs requires at least one positive matching weight")
+    common_start = max(clean_map[c].index[0] for c in cols)
+    common_end = min(clean_map[c].index[-1] for c in cols)
+    if common_start >= common_end:
+        raise ValueError("combine_strategy_navs found no overlapping date span across strategies")
+    df_nav = (
+        pd.DataFrame({c: clean_map[c] for c in cols})
+        .sort_index()
+        .loc[common_start:common_end]
+        .ffill(limit=5)
+        .dropna()
+    )
+    rets = df_nav.pct_change(fill_method=None).dropna()
+    if rets.empty:
+        raise ValueError("combine_strategy_navs produced zero aligned return observations")
     w_vec = np.array([float(weights[c]) for c in cols], dtype=float)
     w_vec = w_vec / w_vec.sum()
 
@@ -180,16 +204,28 @@ def combine_strategy_navs(
     full_stats = compute_window_metrics(port_nav_s, str(dates[0].date()), str(dates[-1].date()))
     regimes = {name: compute_window_metrics(port_nav_s, s, e) for name, s, e in DEFAULT_REGIMES}
 
+    def _safe_corr_dict(frame: pd.DataFrame) -> dict[str, dict[str, float | None]]:
+        cmat = frame.corr().round(3)
+        return {
+            str(col): {
+                str(row): (
+                    float(cmat.loc[row, col])
+                    if pd.notna(cmat.loc[row, col]) and np.isfinite(float(cmat.loc[row, col]))
+                    else None
+                )
+                for row in cmat.index
+            }
+            for col in cmat.columns
+        }
+
     # Crisis vs full-period pairwise correlations
-    full_corr = rets[cols].corr().round(3).to_dict()
+    full_corr = _safe_corr_dict(rets[cols])
     crisis_mask = (
         ((rets.index >= "2015-06-01") & (rets.index <= "2016-02-29"))
         | ((rets.index >= "2020-02-01") & (rets.index <= "2020-04-30"))
         | ((rets.index >= "2022-01-01") & (rets.index <= "2022-12-31"))
     )
-    crisis_corr = (
-        rets.loc[crisis_mask, cols].corr().round(3).to_dict() if crisis_mask.sum() > 20 else {}
-    )
+    crisis_corr = _safe_corr_dict(rets.loc[crisis_mask, cols]) if crisis_mask.sum() > 20 else {}
     bootstrap = block_bootstrap_tail_risk(port_ret_s, n_trials=1000, block_size=20)
     return {
         "weights": {c: round(float(w), 4) for c, w in zip(cols, w_vec, strict=True)},
@@ -303,7 +339,7 @@ def _run_single_eval(task: dict[str, Any]) -> dict[str, Any]:
         )
         b = pd.read_csv(rd / "review_single_strategy_board.csv").iloc[0]
         pnl = pd.read_parquet(rd / "strategies" / sid / "daily_portfolio_pnl.parquet")
-        pnl["trade_date"] = pd.to_datetime(pnl["trade_date"])
+        pnl["trade_date"] = parse_trade_dates(pnl["trade_date"], normalize=True, errors="coerce")
         pnl = pnl.sort_values("trade_date").set_index("trade_date")
         years = max((pnl.index[-1] - pnl.index[0]).days / 365.25, 1e-6)
         nav_s = pnl["nav"]
@@ -414,6 +450,8 @@ def main() -> None:
             else:
                 print(f"{res['strategy_id']:26s} | {res['status']}", flush=True)
 
+    tag_order = {t["tag"]: i for i, t in enumerate(tasks)}
+    results.sort(key=lambda r: tag_order.get(r.get("tag", ""), len(tag_order)))
     out_json = args.out_root / f"{args.mode}_summary.json"
     atomic_write_text(
         out_json, json.dumps(results, indent=2, ensure_ascii=False, allow_nan=False)

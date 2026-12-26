@@ -118,7 +118,7 @@ def compute_pca_absorption_hysteresis_scale(
             n_assets_used=len(keep_cols),
         )
 
-    min_obs = max(15, int(cov_win * 0.75))
+    min_obs = min(cov_win, max(min(15, cov_win), int(cov_win * 0.75)))
     ar_vals: list[float] = []
     last_n_assets = 0
 
@@ -249,8 +249,8 @@ def apply_crowding_cap_overlay(
     if total_in > 1.0 + 1e-12:
         clean = {k: v / total_in for k, v in clean.items()}
 
-    # 1. Tailwind bucket crowding cap (default 0.65)
-    tw_set = set(str(c) for c in tailwind_codes)
+    # 1. Tailwind bucket crowding cap (default 0.65); never cap cash_code itself
+    tw_set = {str(c) for c in tailwind_codes} - ({cash_code} if cash_code else set())
     tw_sum = sum(v for k, v in clean.items() if k in tw_set)
     if tw_sum > cap_tw + 1e-12 and tw_sum > 0.0:
         ratio = cap_tw / tw_sum
@@ -356,9 +356,17 @@ def _inverse_correlation_weights(frame: pd.DataFrame) -> pd.Series:
     n = len(cols)
     if n <= 1:
         return pd.Series(1.0, index=cols, dtype=float)
-    corr = frame.corr().fillna(0.0).to_numpy(dtype=float)
-    corr = np.clip(corr, -1.0, 1.0)
-    np.fill_diagonal(corr, 1.0)
+    mat = frame.to_numpy(dtype=float)
+    stds = np.nanstd(mat, axis=0, ddof=1) if len(frame) > 1 else np.zeros(n, dtype=float)
+    active_idx = [i for i in range(n) if np.isfinite(stds[i]) and stds[i] > 1e-12]
+    corr = np.eye(n, dtype=float)
+    if len(active_idx) >= 2:
+        sub_corr = frame.iloc[:, active_idx].corr().fillna(0.0).to_numpy(dtype=float)
+        sub_corr = np.clip(sub_corr, -1.0, 1.0)
+        np.fill_diagonal(sub_corr, 1.0)
+        for pos_i, col_i in enumerate(active_idx):
+            for pos_j, col_j in enumerate(active_idx):
+                corr[col_i, col_j] = sub_corr[pos_i, pos_j]
     # Lower average correlation with peers receives higher weight
     avg_corr = (corr.sum(axis=1) - 1.0) / max(1, n - 1)
     raw = np.clip(1.0 - avg_corr, 0.05, None)
@@ -406,26 +414,50 @@ def compute_capped_hrp_meta_weights(
     if not cols:
         return pd.Series(dtype=float)
 
-    if len(cols) == 1 or len(tail) < 10 or method == "equal":
+    # Filter out nascent columns with < 10 finite observations when mature columns exist
+    min_col_obs = min(10, lb)
+    if len(tail) >= min_col_obs:
+        mature_cols = [c for c in cols if int(tail[c].notna().sum()) >= min_col_obs]
+        if mature_cols:
+            tail = tail[mature_cols]
+            cols = mature_cols
+
+    if len(cols) == 1 or len(tail) < min_col_obs or method == "equal":
         w = pd.Series(1.0 / len(cols), index=cols, dtype=float)
     elif method == "inv_corr":
         clean = tail.dropna(how="any")
-        w = _inverse_correlation_weights(clean if len(clean) >= 10 else tail.fillna(0.0))
+        w = _inverse_correlation_weights(clean if len(clean) >= min_col_obs else tail.fillna(0.0))
     else:
         clean = tail.dropna(how="any")
-        if len(clean) < 10:
+        if len(clean) < min_col_obs:
+            clean = tail.fillna(0.0)
+        cov = clean.cov() * 243.0
+        cov = cov.replace([np.inf, -np.inf], np.nan).fillna(0.0)
+        diag_trace = float(np.trace(cov.to_numpy(dtype=float)))
+        if diag_trace <= 1e-15:
             w = pd.Series(1.0 / len(cols), index=cols, dtype=float)
         else:
-            cov = clean.cov() * 243.0
-            w = compute_hrp_weights(cov)
-            if dd_lam > 0.0:
-                cum = (1.0 + clean).cumprod()
-                dd = (1.0 - cum / cum.cummax()).iloc[-1].clip(lower=0.0)
-                pen = np.exp(-dd_lam * dd)
-                w = w * pen
-                s = float(w.sum())
-                if s > 0.0:
-                    w = w / s
+            try:
+                w = compute_hrp_weights(cov).reindex(cols)
+            except Exception:
+                w = pd.Series(1.0 / len(cols), index=cols, dtype=float)
+            if (
+                w.isna().any()
+                or not np.all(np.isfinite(w.to_numpy(dtype=float)))
+                or float(w.sum()) <= 1e-12
+            ):
+                w = pd.Series(1.0 / len(cols), index=cols, dtype=float)
+        if dd_lam > 0.0:
+            cum = (1.0 + clean.clip(lower=-1.0)).cumprod()
+            peak = cum.cummax()
+            dd = (1.0 - cum.div(peak.where(peak > 0.0))).fillna(1.0).iloc[-1].clip(0.0, 1.0)
+            pen = np.exp(-dd_lam * dd)
+            w = (w * pen).replace([np.inf, -np.inf], np.nan).fillna(0.0)
+            s = float(w.sum())
+            if s > 1e-12:
+                w = w / s
+            else:
+                w = pd.Series(1.0 / len(cols), index=cols, dtype=float)
 
     projected = project_capped_simplex(
         w,

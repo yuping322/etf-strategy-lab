@@ -14,9 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
-import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -34,6 +32,8 @@ from etf_strategy_admission.review.gates_v3 import (  # noqa: E402
     load_v3_rules,
 )
 
+from etf_strategy_lab.core_guards import atomic_write_text  # noqa: E402
+
 DEFAULT_RULES_PATH = ROOT / "config" / "etf_decision_rules" / "3.0" / "rules.yaml"
 DEFAULT_CATALOG_PATH = ROOT / "config" / "instrument_catalog.yaml"
 DEFAULT_BUCKETS_PATH = ROOT / "config" / "instrument_macro_buckets.yaml"
@@ -41,23 +41,6 @@ DEFAULT_BUCKETS_PATH = ROOT / "config" / "instrument_macro_buckets.yaml"
 SCHEMA_VERSION = "v3_gate_diagnostic/1.0"
 _RETURN_STEMS = ("daily_returns", "daily_portfolio_pnl", "daily", "returns", "pnl")
 _HOLDINGS_STEMS = ("holdings", "positions", "weights", "daily_holdings")
-
-
-def _atomic_write_text(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(text)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp_name, path)
-    except Exception:
-        try:
-            os.unlink(tmp_name)
-        except OSError:
-            pass
-        raise
 
 
 def _read_frame(path: Path) -> pd.DataFrame:
@@ -392,13 +375,13 @@ def main(argv: list[str] | None = None) -> int:
     md_text = _render_markdown(certificates, mode=mode)
 
     if args.output_json is not None:
-        _atomic_write_text(
+        atomic_write_text(
             args.output_json,
             json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False)
             + "\n",
         )
     if args.output_md is not None:
-        _atomic_write_text(args.output_md, md_text)
+        atomic_write_text(args.output_md, md_text)
     else:
         print(md_text)
 

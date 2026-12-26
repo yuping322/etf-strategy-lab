@@ -173,3 +173,95 @@ def test_orthogonal_core_blueprint_matches_overlays_v4_signatures() -> None:
     for gname, gcfg in bp["groups"].items():
         ma = gcfg["meta_allocator"]
         _verify_spec(ma["function"], ma, f"groups.{gname}.meta_allocator")
+
+
+def test_no_lookahead_bfill_or_negative_shift_in_non_frozen_modules() -> None:
+    """Permanent AST guard: ban .bfill() and negative .shift(-k) in non-frozen code."""
+    violations: list[str] = []
+    for path in _iter_non_frozen_py_files(include_tests=False):
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+                continue
+            if node.func.attr == "bfill":
+                violations.append(f"{rel}:{node.lineno}: .bfill()")
+            elif node.func.attr == "shift" and node.args:
+                arg0 = node.args[0]
+                if isinstance(arg0, ast.UnaryOp) and isinstance(arg0.op, ast.USub):
+                    violations.append(f"{rel}:{node.lineno}: .shift(-...)")
+    assert violations == [], (
+        "Lookahead .bfill() or negative .shift() detected:\n" + "\n".join(violations)
+    )
+
+
+def test_no_unbounded_ffill_in_non_frozen_modules() -> None:
+    """Permanent AST guard: every .ffill() in non-frozen code must pass explicit limit=..."""
+    violations: list[str] = []
+    for path in _iter_non_frozen_py_files(include_tests=False):
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "ffill"
+            ):
+                has_limit = any(
+                    kw.arg == "limit"
+                    and not (isinstance(kw.value, ast.Constant) and kw.value.value is None)
+                    for kw in node.keywords
+                )
+                if not has_limit:
+                    violations.append(f"{rel}:{node.lineno}: unbounded .ffill()")
+    assert violations == [], (
+        "All .ffill() calls must specify a finite limit=...:\n" + "\n".join(violations)
+    )
+
+
+def test_unified_date_parsing_in_candidates_and_top_level_research() -> None:
+    """Permanent AST guard: strategies_candidates and research/*.py must use parse_trade_dates."""
+    targets = list(sorted((REPO_ROOT / "strategies_candidates").rglob("*.py"))) + list(
+        sorted((REPO_ROOT / "research").glob("*.py"))
+    )
+    violations: list[str] = []
+    for path in targets:
+        if "__pycache__" in path.parts:
+            continue
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "to_datetime"
+            ):
+                violations.append(f"{rel}:{node.lineno}: raw .to_datetime()")
+    assert violations == [], (
+        "Use core_guards.parse_trade_dates instead of raw pd.to_datetime:\n"
+        + "\n".join(violations)
+    )
+
+
+def test_no_eager_division_in_np_where_in_non_frozen_modules() -> None:
+    """Permanent AST guard: ban np.where(cond, a / b, ...) which triggers RuntimeWarning."""
+    violations: list[str] = []
+    for path in _iter_non_frozen_py_files(include_tests=False):
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "where"
+                and len(node.args) >= 2
+            ):
+                for branch in node.args[1:]:
+                    for sub in ast.walk(branch):
+                        if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Div):
+                            violations.append(f"{rel}:{node.lineno}: eager division in np.where")
+                            break
+    assert violations == [], (
+        "Use safe_drawdown or np.divide(..., where=...) instead of np.where(..., a/b, ...):\n"
+        + "\n".join(violations)
+    )

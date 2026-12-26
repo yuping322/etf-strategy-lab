@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pandas as pd
 from etf_strategy_admission.strategy_api import (
     IntentBuildResult,
     StrategyRequest,
     make_target_portfolio,
 )
+
+from etf_strategy_lab.core_guards import parse_trade_dates
 
 
 def _code_aliases(code: str) -> set[str]:
@@ -26,22 +29,40 @@ def _code_aliases(code: str) -> set[str]:
     return aliases
 
 
-def _adj_close_series(mkt: pd.DataFrame, code: str) -> pd.Series:
+def _adj_close_series(
+    mkt: pd.DataFrame,
+    code: str,
+    *,
+    as_of_ts: pd.Timestamp | None = None,
+) -> pd.Series:
     sub = mkt.loc[mkt["security_code"].astype(str).str.strip().str.upper() == code.upper()].copy()
     if sub.empty:
         return pd.Series(dtype=float)
-    sub["trade_date"] = pd.to_datetime(sub["trade_date"])
-    sub = sub.sort_values("trade_date", kind="mergesort")
-    close = pd.to_numeric(sub["close"], errors="coerce")
+    sub["trade_date"] = parse_trade_dates(sub["trade_date"], normalize=True, errors="coerce")
+    sub = sub.dropna(subset=["trade_date"])
+    if as_of_ts is not None and pd.notna(as_of_ts):
+        sub = sub.loc[sub["trade_date"] <= as_of_ts]
+    if sub.empty:
+        return pd.Series(dtype=float)
+    sub = sub.sort_values("trade_date", kind="mergesort").drop_duplicates(
+        subset=["trade_date"], keep="last"
+    )
+    close = pd.to_numeric(sub["close"], errors="coerce").replace([np.inf, -np.inf], np.nan)
     # StrategyDataView.prices(price_mode="hfq") already applies adj_factor and adds
     # raw_close; only multiply by adj_factor when caller supplied raw unadjusted prices.
     if "adj_factor" in sub.columns and "raw_close" not in sub.columns:
-        adj = pd.to_numeric(sub["adj_factor"], errors="coerce").fillna(1.0)
+        adj = (
+            pd.to_numeric(sub["adj_factor"], errors="coerce")
+            .replace([np.inf, -np.inf], np.nan)
+            .fillna(1.0)
+        )
+        adj = adj.where(adj > 0.0, np.nan)
         s = (close * adj).astype(float)
     else:
         s = close.astype(float)
     s.index = sub["trade_date"]
-    return s.dropna()
+    s = s.dropna()
+    return s[s > 0.0]
 
 
 def generate_intent(request: StrategyRequest) -> IntentBuildResult:
@@ -71,6 +92,8 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     bond_hyst = float(sig.get("bond_ma_hysteresis", 0.005))
     drift_tol = float(sig.get("no_rebalance_drift_tol", 0.015))
 
+    as_of_ts = parse_trade_dates(request.context.as_of_date, normalize=True, errors="coerce")
+
     try:
         idx_df = request.data.dataset("index_market_daily")
     except KeyError:
@@ -99,9 +122,18 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             status="DATA_BLOCKED",
             reason_codes=(f"MISSING_REFERENCE_INDEX:{ref_index}",),
         )
-    idx_sub["trade_date"] = pd.to_datetime(idx_sub["trade_date"])
+    idx_sub["trade_date"] = parse_trade_dates(
+        idx_sub["trade_date"], normalize=True, errors="coerce"
+    )
+    idx_sub = idx_sub.dropna(subset=["trade_date"])
+    if pd.notna(as_of_ts):
+        idx_sub = idx_sub.loc[idx_sub["trade_date"] <= as_of_ts]
+    idx_sub = idx_sub.sort_values("trade_date", kind="mergesort").drop_duplicates(
+        subset=["trade_date"], keep="last"
+    )
     c300 = (
-        pd.to_numeric(idx_sub.sort_values("trade_date", kind="mergesort")["close"], errors="coerce")
+        pd.to_numeric(idx_sub["close"], errors="coerce")
+        .replace([np.inf, -np.inf], np.nan)
         .dropna()
         .astype(float)
     )
@@ -120,6 +152,11 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     ma20_300 = float(c300.tail(20).mean())
     ma60_300 = float(c300.tail(60).mean())
     c300_now = float(c300.iloc[-1])
+    latest_mkt_dt = (
+        pd.Timestamp(idx_sub["trade_date"].iloc[-1]).normalize()
+        if not idx_sub.empty
+        else as_of_ts
+    )
 
     csi_below_ma60 = c300_now < ma60_300
     csi_below_ma20 = c300_now < ma20_300
@@ -140,7 +177,8 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         )
 
     p_state = request.portfolio_state
-    positions = p_state.positions if p_state is not None else {}
+    raw_positions = p_state.positions if p_state is not None else {}
+    positions = {str(k).strip().upper(): v for k, v in raw_positions.items()}
     total_nav = float(p_state.nav) if (p_state is not None and p_state.nav > 0) else 1.0
 
     # Evaluate risky sleeves
@@ -150,9 +188,10 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     for code in risky_codes:
         if code not in meta_by_code:
             continue
-        px = _adj_close_series(mkt_df, code)
+        px = _adj_close_series(mkt_df, code, as_of_ts=as_of_ts)
         if len(px) < 120:
             continue
+        is_latest_active = pd.isna(latest_mkt_dt) or (pd.Timestamp(px.index[-1]) == latest_mkt_dt)
         p_now = float(px.iloc[-1])
         ma60 = float(px.tail(60).mean())
         ma120 = float(px.tail(120).mean())
@@ -191,7 +230,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
                 continue
             cur_w = float(pos.weight) if pos.weight > 0 else float(pos.market_value) / total_nav
             target_w[code] = min(caps[code], max(0.0, cur_w))
-        elif not is_shock:
+        elif (not is_shock) and is_latest_active:
             if is_gold:
                 ok = (p_now > ma60) and (p_now > ma120) and (va <= rv_gold_cap)
             elif is_div:
@@ -232,8 +271,16 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         (d for d in (bnd10, bnd5, mmf) if d in positions and positions[d].shares > 0),
         bnd5,
     )
-    px10 = _adj_close_series(mkt_df, bnd10) if bnd10 in meta_by_code else pd.Series(dtype=float)
-    px5 = _adj_close_series(mkt_df, bnd5) if bnd5 in meta_by_code else pd.Series(dtype=float)
+    px10 = (
+        _adj_close_series(mkt_df, bnd10, as_of_ts=as_of_ts)
+        if bnd10 in meta_by_code
+        else pd.Series(dtype=float)
+    )
+    px5 = (
+        _adj_close_series(mkt_df, bnd5, as_of_ts=as_of_ts)
+        if bnd5 in meta_by_code
+        else pd.Series(dtype=float)
+    )
     has_10y = (bnd10 in meta_by_code) and (len(px10) >= 120)
     has_5y = (bnd5 in meta_by_code) and (len(px5) >= 120)
 
@@ -293,7 +340,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
 
     if p_state is not None and positions and not state_changed:
         cur_weights = {
-            c.upper(): (float(p.weight) if p.weight > 0 else float(p.market_value) / total_nav)
+            c: (float(p.weight) if p.weight > 0 else float(p.market_value) / total_nav)
             for c, p in positions.items()
             if p.shares > 0
         }

@@ -41,8 +41,10 @@ from etf_strategy_lab.core_guards import (
     coerce_finite_int,
     ensure_unique_columns,
     normalize_time_frame,
+    parse_trade_dates,
     project_capped_simplex,
     safe_cagr,
+    safe_drawdown,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -408,10 +410,10 @@ def _extract_daily_returns(df: pd.DataFrame) -> pd.Series:
         None,
     )
     if date_col is not None:
-        idx = pd.to_datetime(work[date_col]).dt.normalize()
+        idx = parse_trade_dates(work[date_col], normalize=True, errors="coerce")
         work = work.set_index(idx)
     else:
-        work.index = pd.to_datetime(work.index).normalize()
+        work.index = parse_trade_dates(work.index, normalize=True, errors="coerce")
     work = normalize_time_frame(work)
 
     for col in ("daily_return", "return", "ret", "portfolio_return"):
@@ -448,7 +450,7 @@ def _extract_daily_weights(holdings_df: pd.DataFrame) -> pd.DataFrame:
     )
     if date_col is None or code_col is None or w_col is None:
         return pd.DataFrame()
-    work["_td"] = pd.to_datetime(work[date_col]).dt.normalize()
+    work["_td"] = parse_trade_dates(work[date_col], normalize=True, errors="coerce")
     work["_code"] = work[code_col].astype(str)
     work["_w"] = (
         pd.to_numeric(work[w_col], errors="coerce")
@@ -490,13 +492,12 @@ def compute_strategy_metrics(
     cagr = safe_cagr(float(nav.iloc[-1]), yrs)
     vol = float(clean.std(ddof=1) * math.sqrt(days_per_yr))
     sharpe = float((clean.mean() * days_per_yr) / vol) if vol > 1e-12 else 0.0
-    cum_max = nav.cummax()
     dd = pd.Series(
-        np.where(cum_max.to_numpy(dtype=float) > 0.0, nav / cum_max - 1.0, -1.0),
+        safe_drawdown(nav.to_numpy(dtype=float)),
         index=nav.index,
         dtype=float,
     )
-    mdd = float(np.clip(dd.min(), -1.0, 0.0))
+    mdd = float(dd.min())
     calmar = float(cagr / abs(mdd)) if mdd < -1e-9 else 0.0
     return {
         "cagr": cagr,
@@ -613,8 +614,10 @@ def compute_regression_r_squared(
 def _inverse_correlation_weights(frame: pd.DataFrame) -> pd.Series:
     cols = list(frame.columns)
     n = len(cols)
-    if n <= 1:
-        return pd.Series(1.0, index=cols, dtype=float)
+    if n == 0:
+        return pd.Series(dtype=float)
+    if n == 1 or len(frame) < 2:
+        return pd.Series(1.0 / n, index=cols, dtype=float)
     corr = frame.corr().fillna(0.0).to_numpy(dtype=float)
     corr = np.clip(corr, -1.0, 1.0)
     np.fill_diagonal(corr, 1.0)
@@ -625,6 +628,11 @@ def _inverse_correlation_weights(frame: pd.DataFrame) -> pd.Series:
 
 def _inv_vol_weights(frame: pd.DataFrame) -> pd.Series:
     cols = list(frame.columns)
+    n = len(cols)
+    if n == 0:
+        return pd.Series(dtype=float)
+    if len(frame) < 2:
+        return pd.Series(1.0 / n, index=cols, dtype=float)
     vols = frame.std(ddof=1).replace(0.0, np.nan).fillna(1.0)
     inv_v = 1.0 / np.clip(vols.to_numpy(dtype=float), 1e-6, None)
     return pd.Series(inv_v / float(np.sum(inv_v)), index=cols, dtype=float)
@@ -635,8 +643,8 @@ def _stress_dates_from_returns(
 ) -> pd.DatetimeIndex:
     if port_rets.empty:
         return pd.DatetimeIndex([])
-    nav = (1.0 + port_rets).cumprod()
-    dd = nav / nav.cummax() - 1.0
+    nav = (1.0 + port_rets.clip(lower=-1.0)).cumprod()
+    dd = pd.Series(safe_drawdown(nav.to_numpy(dtype=float)), index=nav.index, dtype=float)
     mask = dd <= drawdown_threshold
     return pd.DatetimeIndex(dd.index[mask])
 
