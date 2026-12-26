@@ -648,6 +648,12 @@ def main() -> int:
         action="store_true",
         help="Refresh bundle_manifest.json after writing.",
     )
+    parser.add_argument(
+        "--engine",
+        choices=["auto", "qdata", "legacy"],
+        default="auto",
+        help="orthogonal sync engine (default: auto -> qdata when installed, else legacy)",
+    )
     args = parser.parse_args()
 
     token = args.token.strip() or os.environ.get("TUSHARE_TOKEN", "").strip()
@@ -664,6 +670,33 @@ def main() -> int:
         if args.codes.strip()
         else load_catalog_codes(Path(args.catalog))
     )
+
+    mode = (args.engine or os.environ.get("ETF_LAB_DATA_ENGINE", "auto")).strip().lower()
+    use_qdata = mode == "qdata"
+    if mode == "auto":
+        try:
+            import qdata.export.etf_bundle  # noqa: F401
+
+            use_qdata = True
+        except ImportError:
+            use_qdata = False
+    if use_qdata:
+        from qdata.export.etf_bundle import sync_orthogonal_datasets_to_bundle
+
+        written = sync_orthogonal_datasets_to_bundle(
+            out_dir,
+            codes=codes,
+            start_date=args.start_date,
+            end_date=args.end_date,
+            token=token,
+            skip_options=args.skip_options,
+            include_macro=True,
+            max_option_days=args.max_option_days,
+            refresh_manifest=args.refresh_manifest,
+        )
+        for tbl, count in written.items():
+            print(f"Wrote {tbl}.parquet: {count} rows (via qdata)")
+        return 0
 
     client = TushareHTTPClient(token)
     existing_prices = None

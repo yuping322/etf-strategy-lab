@@ -1,8 +1,10 @@
-# data_legacy (Transitional)
+# data_legacy (Transitional -> Consolidated into `qdata`)
 
-These offline research data scripts were moved here from `etf-strategy-admission/scripts/` during the v3.0 repository split:
+Both offline research scripts now default to delegating directly to
+`quant-data-platform` (`qdata.export.etf_bundle`) when `qdata` is installed
+(`--engine auto|qdata|legacy`, or `ETF_LAB_DATA_ENGINE`):
 
-- `fetch_orthogonal_datasets_tushare.py` — Tushare Pro orthogonal ETF datasets (`etf_share_flow`, `etf_nav_premium`, `etf_option_iv_surface`, macro/valuation)
-- `build_historical_pit_bundle.py` — Historical engineering-only PIT bundle builder
+- `fetch_orthogonal_datasets_tushare.py` -> `qdata export-etf-bundle sync-orthogonal`
+- `build_historical_pit_bundle.py` -> `qdata export-etf-bundle build-historical-pit`
 
-Both scripts are **transitional** and scheduled to consolidate into `quant-data-platform` (`qdata`). Do not add new market data acquisition pipelines here.
+Do not add new market data acquisition pipelines here.

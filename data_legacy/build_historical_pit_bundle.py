@@ -12,7 +12,6 @@ from pathlib import Path
 
 import pandas as pd
 import yaml
-from etf_strategy_admission.data.bundle import verify_bundle_manifest, write_bundle_manifest
 
 EXPORTER_RELEASE = "build_historical_pit_bundle@20260829"
 PUBLICATION_POLICY = "tencent_daily_publication_model_2030/v1"
@@ -20,6 +19,8 @@ USE_SCOPE = "engineering_historical_backtest_only"
 
 
 def build_historical_pit_bundle(source: Path, destination: Path) -> Path:
+    from etf_strategy_admission.data.bundle import verify_bundle_manifest, write_bundle_manifest
+
     source_receipt = verify_bundle_manifest(source)
     if source_receipt["status"] != "PASS":
         raise ValueError(f"source bundle verification failed: {source_receipt}")
@@ -151,10 +152,32 @@ def _sha256(path: Path) -> str:
 
 
 def main() -> None:
+    import os
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--engine",
+        choices=["auto", "qdata", "legacy"],
+        default="auto",
+        help="PIT bundle engine (default: auto -> qdata when installed, else legacy)",
+    )
     args = parser.parse_args()
+    mode = (args.engine or os.environ.get("ETF_LAB_DATA_ENGINE", "auto")).strip().lower()
+    use_qdata = mode == "qdata"
+    if mode == "auto":
+        try:
+            import qdata.export.etf_bundle  # noqa: F401
+
+            use_qdata = True
+        except ImportError:
+            use_qdata = False
+    if use_qdata:
+        from qdata.export.etf_bundle import build_historical_pit_bundle as qdata_build_hist
+
+        print(qdata_build_hist(args.source, args.output))
+        return
     print(build_historical_pit_bundle(args.source, args.output))
 
 
