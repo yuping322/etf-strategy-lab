@@ -22,6 +22,12 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from etf_strategy_lab.core_guards import (
+    atomic_write_text,
+    normalize_time_series,
+    safe_cagr,
+)
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 DEFAULT_REGIMES: list[tuple[str, str, str]] = [
@@ -36,13 +42,14 @@ DEFAULT_REGIMES: list[tuple[str, str, str]] = [
 
 def compute_window_metrics(nav_series: pd.Series, start: str, end: str) -> dict[str, float]:
     """Compute return, CAGR, Sharpe, MDD, and Calmar over a date slice."""
-    sub = nav_series.loc[start:end].dropna()
+    clean_nav = normalize_time_series(nav_series, positive_only=True)
+    sub = clean_nav.loc[start:end].dropna()
     if len(sub) < 15:
         return {"n": int(len(sub)), "tot": 0.0, "cagr": 0.0, "sr": 0.0, "mdd": 0.0, "calmar": 0.0}
     vals = sub.to_numpy(dtype=float)
     tot = float(vals[-1] / vals[0] - 1.0)
     years = max((sub.index[-1] - sub.index[0]).days / 365.25, 1e-6)
-    cagr = float((1.0 + tot) ** (1.0 / years) - 1.0) if (1.0 + tot) > 0 else -1.0
+    cagr = safe_cagr(1.0 + tot, years)
     rets = sub.pct_change(fill_method=None).dropna()
     vol = float(rets.std(ddof=1) * np.sqrt(252.0)) if len(rets) > 2 else 0.0
     sr = float((rets.mean() * 252.0) / vol) if vol > 1e-9 else 0.0
@@ -68,7 +75,12 @@ def block_bootstrap_tail_risk(
     seed: int = 42,
 ) -> dict[str, float]:
     """Circular block bootstrap estimating tail MDD and Sharpe quantiles."""
-    rets = daily_returns.dropna().to_numpy(dtype=float)
+    rets = (
+        pd.to_numeric(daily_returns, errors="coerce")
+        .replace([np.inf, -np.inf], np.nan)
+        .dropna()
+        .to_numpy(dtype=float)
+    )
     n = len(rets)
     if n < max(block_size * 2, 40):
         return {
@@ -94,9 +106,10 @@ def block_bootstrap_tail_risk(
         sample = rets[idx]
         nav = np.cumprod(1.0 + sample)
         peak = np.maximum.accumulate(nav)
-        mdds[k] = float(np.min(nav / peak - 1.0))
+        dd_arr = np.where(peak > 0.0, nav / peak - 1.0, -1.0)
+        mdds[k] = float(np.clip(np.min(dd_arr), -1.0, 0.0))
         yrs = max(h / 252.0, 1e-6)
-        cagrs[k] = float(nav[-1] ** (1.0 / yrs) - 1.0) if nav[-1] > 0 else -1.0
+        cagrs[k] = safe_cagr(float(nav[-1]), yrs)
         vol = float(np.std(sample, ddof=1) * np.sqrt(252.0))
         sharpes[k] = float((np.mean(sample) * 252.0) / vol) if vol > 1e-9 else 0.0
 
@@ -121,10 +134,23 @@ def combine_strategy_navs(
     rebalance_freq: str = "M",
 ) -> dict[str, Any]:
     """Combine aligned daily NAV curves with periodic rebalancing and crisis diagnostics."""
-    df_nav = pd.DataFrame(nav_map).sort_index().ffill().dropna()
+    clean_map = {
+        str(k): normalize_time_series(v, positive_only=True)
+        for k, v in nav_map.items()
+    }
+    df_nav = pd.DataFrame(clean_map).sort_index().ffill().dropna()
     rets = df_nav.pct_change(fill_method=None).dropna()
-    cols = [c for c in weights if c in rets.columns and weights[c] > 0]
-    w_vec = np.array([weights[c] for c in cols], dtype=float)
+    cols = [
+        c
+        for c in weights
+        if c in rets.columns
+        and not isinstance(weights[c], bool)
+        and np.isfinite(float(weights[c]))
+        and float(weights[c]) > 0.0
+    ]
+    if not cols:
+        raise ValueError("combine_strategy_navs requires at least one positive matching weight")
+    w_vec = np.array([float(weights[c]) for c in cols], dtype=float)
     w_vec = w_vec / w_vec.sum()
 
     # Periodic rebalance simulation across strategies
@@ -136,7 +162,9 @@ def combine_strategy_navs(
     for i in range(len(dates)):
         dt = dates[i]
         period_key = (
-            (dt.year, dt.month) if rebalance_freq == "M" else (dt.year, dt.isocalendar().week)
+            (dt.year, dt.month)
+            if rebalance_freq == "M"
+            else (dt.isocalendar().year, dt.isocalendar().week)
         )
         if prev_period is not None and period_key != prev_period:
             cur_w = w_vec.copy()
@@ -387,8 +415,8 @@ def main() -> None:
                 print(f"{res['strategy_id']:26s} | {res['status']}", flush=True)
 
     out_json = args.out_root / f"{args.mode}_summary.json"
-    out_json.write_text(
-        json.dumps(results, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8"
+    atomic_write_text(
+        out_json, json.dumps(results, indent=2, ensure_ascii=False, allow_nan=False)
     )
     print(f"Saved {len(results)} results to {out_json}")
 

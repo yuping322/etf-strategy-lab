@@ -9,9 +9,9 @@ Supports three read-only modes without modifying any existing strategy bundle:
   2. ``--mode empirical --ledgers-dir <path>``: Reads backtest NAV and holdings
      ledgers (``daily_portfolio_pnl.{parquet,csv}`` + ``holdings.{parquet,csv}``),
      computes full-sample and left-tail (10% quantile) correlation matrices,
-     time-average and stress-window lookthrough holdings overlap, and runs
-     ``rules.yaml`` v3-gated greedy orthogonal selection for 3-core and 4-core
-     strategy groups.
+     time-average and stress-window lookthrough holdings overlap, combined
+     tailwind crowding weights, and runs ``rules.yaml`` v3-gated greedy
+     orthogonal selection for 3-core and 4-core strategy groups.
   3. ``--self-check``: Runs a deterministic synthetic benchmark (4 orthogonal
      factors + 8 redundant clones) to verify clustering, tail correlation,
      lookthrough overlap, and 3-core/4-core selection end-to-end.
@@ -22,8 +22,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import os
-import tempfile
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -36,6 +34,16 @@ import pandas as pd
 import yaml
 from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.spatial.distance import squareform
+
+from etf_strategy_lab.core_guards import (
+    atomic_write_text,
+    coerce_finite_float,
+    coerce_finite_int,
+    ensure_unique_columns,
+    normalize_time_frame,
+    project_capped_simplex,
+    safe_cagr,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_RULES_PATH = ROOT / "config" / "etf_decision_rules" / "3.0" / "rules.yaml"
@@ -65,10 +73,11 @@ _MACRO_BUCKET_ORDER = (
 
 @dataclass(frozen=True)
 class V3GateThresholds:
-    """Subset of ``admission_gates_v3`` thresholds used for orthogonal selection."""
+    """Subset of ``admission_gates_v3`` thresholds enforced for orthogonal selection."""
 
     time_avg_overlap_promote: float = 0.50
     stress_overlap_promote: float = 0.55
+    core_stress_drawdown_threshold: float = -0.02
     crowded_bucket_max_avg_weight: float = 0.65
     max_r_squared: float = 0.45
     tail_quantile: float = 0.10
@@ -98,38 +107,66 @@ def load_v3_thresholds(rules_path: Path | None = None) -> V3GateThresholds:
         )
     )
     return V3GateThresholds(
-        time_avg_overlap_promote=float(g2.get("time_avg_overlap_promote", 0.50)),
-        stress_overlap_promote=float(g2.get("stress_overlap_promote", 0.55)),
-        crowded_bucket_max_avg_weight=float(
-            g2.get("crowded_bucket_max_avg_weight", 0.65)
+        time_avg_overlap_promote=coerce_finite_float(
+            g2.get("time_avg_overlap_promote", 0.50),
+            "time_avg_overlap_promote",
+            min_value=0.0,
+            max_value=1.0,
         ),
-        max_r_squared=float(g3.get("max_r_squared", 0.45)),
-        tail_quantile=float(g3.get("tail_quantile", 0.10)),
-        tail_corr_promote=float(g3.get("tail_corr_promote", 0.35)),
-        marginal_weight=float(g3.get("marginal_weight", 0.10)),
-        marginal_delta_sharpe_promote=float(
-            g3.get("marginal_delta_sharpe_promote", 0.05)
+        stress_overlap_promote=coerce_finite_float(
+            g2.get("stress_overlap_promote", 0.55),
+            "stress_overlap_promote",
+            min_value=0.0,
+            max_value=1.0,
         ),
-        annualization_days=int(g3.get("annualization_days", 252)),
+        core_stress_drawdown_threshold=coerce_finite_float(
+            g2.get("core_stress_drawdown_threshold", -0.02),
+            "core_stress_drawdown_threshold",
+            min_value=-1.0,
+            max_value=0.0,
+        ),
+        crowded_bucket_max_avg_weight=coerce_finite_float(
+            g2.get("crowded_bucket_max_avg_weight", 0.65),
+            "crowded_bucket_max_avg_weight",
+            min_value=0.0,
+            max_value=1.0,
+        ),
+        max_r_squared=coerce_finite_float(
+            g3.get("max_r_squared", 0.45),
+            "max_r_squared",
+            min_value=0.0,
+            max_value=1.0,
+        ),
+        tail_quantile=coerce_finite_float(
+            g3.get("tail_quantile", 0.10),
+            "tail_quantile",
+            min_value=0.01,
+            max_value=0.50,
+        ),
+        tail_corr_promote=coerce_finite_float(
+            g3.get("tail_corr_promote", 0.35),
+            "tail_corr_promote",
+            min_value=-1.0,
+            max_value=1.0,
+        ),
+        marginal_weight=coerce_finite_float(
+            g3.get("marginal_weight", 0.10),
+            "marginal_weight",
+            min_value=0.0,
+            max_value=1.0,
+            strict_min=True,
+        ),
+        marginal_delta_sharpe_promote=coerce_finite_float(
+            g3.get("marginal_delta_sharpe_promote", 0.05),
+            "marginal_delta_sharpe_promote",
+        ),
+        annualization_days=coerce_finite_int(
+            g3.get("annualization_days", 252),
+            "annualization_days",
+            min_value=1,
+        ),
         crowded_tailwind_buckets=tw,
     )
-
-
-def _atomic_write_text(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(text)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp_name, path)
-    except Exception:
-        try:
-            os.unlink(tmp_name)
-        except OSError:
-            pass
-        raise
 
 
 def load_macro_bucket_map(buckets_path: Path | None = None) -> dict[str, str]:
@@ -375,8 +412,7 @@ def _extract_daily_returns(df: pd.DataFrame) -> pd.Series:
         work = work.set_index(idx)
     else:
         work.index = pd.to_datetime(work.index).normalize()
-    work = work.sort_index()
-    work = work[~work.index.duplicated(keep="last")]
+    work = normalize_time_frame(work)
 
     for col in ("daily_return", "return", "ret", "portfolio_return"):
         if col in work.columns:
@@ -391,7 +427,7 @@ def _extract_daily_returns(df: pd.DataFrame) -> pd.Series:
 
 
 def _extract_daily_weights(holdings_df: pd.DataFrame) -> pd.DataFrame:
-    """Return a Date x SecurityCode weight matrix (rows sum to <= 1.0)."""
+    """Return a Date x SecurityCode weight matrix (supports weight or market_value)."""
     if holdings_df.empty:
         return pd.DataFrame()
     work = holdings_df.copy()
@@ -403,38 +439,64 @@ def _extract_daily_weights(holdings_df: pd.DataFrame) -> pd.DataFrame:
         None,
     )
     w_col = next(
-        (c for c in ("weight", "actual_weight", "target_weight") if c in work.columns),
+        (
+            c
+            for c in ("weight", "actual_weight", "target_weight", "market_value")
+            if c in work.columns
+        ),
         None,
     )
     if date_col is None or code_col is None or w_col is None:
         return pd.DataFrame()
     work["_td"] = pd.to_datetime(work[date_col]).dt.normalize()
     work["_code"] = work[code_col].astype(str)
-    work["_w"] = pd.to_numeric(work[w_col], errors="coerce").fillna(0.0).clip(lower=0.0)
-    return (
+    work["_w"] = (
+        pd.to_numeric(work[w_col], errors="coerce")
+        .replace([np.inf, -np.inf], np.nan)
+        .fillna(0.0)
+        .clip(lower=0.0)
+    )
+    mat = (
         work.groupby(["_td", "_code"])["_w"]
         .sum()
         .unstack(fill_value=0.0)
         .sort_index()
     )
+    row_sums = mat.sum(axis=1)
+    if w_col == "market_value":
+        mat = mat.div(row_sums.replace(0.0, np.nan), axis=0).fillna(0.0)
+    else:
+        over = row_sums > 1.0 + 1e-12
+        if over.any():
+            mat.loc[over] = mat.loc[over].div(row_sums.loc[over], axis=0)
+    return mat
 
 
 def compute_strategy_metrics(
     rets: pd.Series, *, ann_days: int = 252
 ) -> dict[str, float]:
+    days_per_yr = coerce_finite_int(ann_days, "ann_days", min_value=1)
     clean = (
         pd.to_numeric(rets, errors="coerce")
         .replace([np.inf, -np.inf], np.nan)
         .dropna()
     )
+    if not clean.index.is_monotonic_increasing:
+        clean = clean.sort_index()
     if len(clean) < 2:
         return {"cagr": 0.0, "ann_vol": 0.0, "sharpe": 0.0, "mdd": 0.0, "calmar": 0.0}
     nav = (1.0 + clean).cumprod()
-    yrs = max(len(clean) / float(ann_days), 1e-6)
-    cagr = float(nav.iloc[-1] ** (1.0 / yrs) - 1.0)
-    vol = float(clean.std(ddof=1) * math.sqrt(ann_days))
-    sharpe = float((clean.mean() * ann_days) / vol) if vol > 1e-12 else 0.0
-    mdd = float((nav / nav.cummax() - 1.0).min())
+    yrs = max(len(clean) / float(days_per_yr), 1e-6)
+    cagr = safe_cagr(float(nav.iloc[-1]), yrs)
+    vol = float(clean.std(ddof=1) * math.sqrt(days_per_yr))
+    sharpe = float((clean.mean() * days_per_yr) / vol) if vol > 1e-12 else 0.0
+    cum_max = nav.cummax()
+    dd = pd.Series(
+        np.where(cum_max.to_numpy(dtype=float) > 0.0, nav / cum_max - 1.0, -1.0),
+        index=nav.index,
+        dtype=float,
+    )
+    mdd = float(np.clip(dd.min(), -1.0, 0.0))
     calmar = float(cagr / abs(mdd)) if mdd < -1e-9 else 0.0
     return {
         "cagr": cagr,
@@ -448,13 +510,18 @@ def compute_strategy_metrics(
 def compute_left_tail_corr(
     ret_a: pd.Series, ret_b: pd.Series, *, tail_quantile: float = 0.10
 ) -> float:
-    aligned = pd.concat([ret_a, ret_b], axis=1, join="inner").dropna()
+    q = coerce_finite_float(tail_quantile, "tail_quantile", min_value=0.01, max_value=0.50)
+    aligned = (
+        pd.concat([ret_a, ret_b], axis=1, join="inner")
+        .replace([np.inf, -np.inf], np.nan)
+        .dropna()
+    )
     if len(aligned) < 20:
         return 0.0
     a = aligned.iloc[:, 0]
     b = aligned.iloc[:, 1]
-    q_a = float(a.quantile(tail_quantile))
-    q_b = float(b.quantile(tail_quantile))
+    q_a = float(a.quantile(q))
+    q_b = float(b.quantile(q))
     mask = (a <= q_a) | (b <= q_b)
     sub = aligned.loc[mask]
     if len(sub) < 5:
@@ -470,10 +537,14 @@ def compute_left_tail_corr(
 def compute_lookthrough_overlap(
     weights_a: pd.DataFrame,
     weights_b: pd.DataFrame,
+    *,
+    stress_dates: pd.DatetimeIndex | None = None,
 ) -> float:
     if weights_a.empty or weights_b.empty:
         return 0.0
     common_dates = weights_a.index.intersection(weights_b.index)
+    if stress_dates is not None:
+        common_dates = common_dates.intersection(stress_dates)
     if len(common_dates) == 0:
         return 0.0
     all_cols = weights_a.columns.union(weights_b.columns)
@@ -487,12 +558,44 @@ def compute_lookthrough_overlap(
     return float(np.mean(daily_ov))
 
 
+def compute_combined_tailwind_weight(
+    member_weights: Mapping[str, float],
+    holdings_map: Mapping[str, pd.DataFrame],
+    bucket_map: Mapping[str, str],
+    tailwind_buckets: Sequence[str],
+) -> float:
+    """Compute time-average lookthrough weight in crowded tailwind buckets."""
+    tw_set = set(str(b) for b in tailwind_buckets)
+    active = [
+        (m, float(w), holdings_map.get(m, pd.DataFrame()))
+        for m, w in member_weights.items()
+        if float(w) > 1e-12 and not holdings_map.get(m, pd.DataFrame()).empty
+    ]
+    if not active:
+        return 0.0
+    common_dates = active[0][2].index
+    for _, _, df in active[1:]:
+        common_dates = common_dates.intersection(df.index)
+    if len(common_dates) == 0:
+        return 0.0
+    daily_tw = pd.Series(0.0, index=common_dates, dtype=float)
+    for _, w, df in active:
+        tw_cols = [c for c in df.columns if bucket_map.get(str(c), "OTHER") in tw_set]
+        if tw_cols:
+            daily_tw = daily_tw + w * df.reindex(common_dates)[tw_cols].sum(axis=1)
+    return float(daily_tw.mean())
+
+
 def compute_regression_r_squared(
     candidate: pd.Series, basis: pd.DataFrame
 ) -> float:
     if basis.empty or basis.shape[1] == 0:
         return 0.0
-    aligned = pd.concat([candidate.rename("_y"), basis], axis=1, join="inner").dropna()
+    aligned = (
+        pd.concat([candidate.rename("_y"), basis], axis=1, join="inner")
+        .replace([np.inf, -np.inf], np.nan)
+        .dropna()
+    )
     if len(aligned) < max(20, basis.shape[1] + 5):
         return 0.0
     y = aligned["_y"].to_numpy(dtype=float)
@@ -527,6 +630,17 @@ def _inv_vol_weights(frame: pd.DataFrame) -> pd.Series:
     return pd.Series(inv_v / float(np.sum(inv_v)), index=cols, dtype=float)
 
 
+def _stress_dates_from_returns(
+    port_rets: pd.Series, drawdown_threshold: float
+) -> pd.DatetimeIndex:
+    if port_rets.empty:
+        return pd.DatetimeIndex([])
+    nav = (1.0 + port_rets).cumprod()
+    dd = nav / nav.cummax() - 1.0
+    mask = dd <= drawdown_threshold
+    return pd.DatetimeIndex(dd.index[mask])
+
+
 def select_orthogonal_groups(
     returns_df: pd.DataFrame,
     holdings_map: Mapping[str, pd.DataFrame] | None = None,
@@ -538,19 +652,54 @@ def select_orthogonal_groups(
 ) -> dict[str, Any]:
     """Select optimal orthogonal strategy groups of size k using v3 gate rules."""
     th = thresholds or V3GateThresholds()
-    hmap = holdings_map or {}
-    bmap = bucket_map or {}
-    cols = list(returns_df.columns)
-    n = len(cols)
-    if n == 0:
+    cap_single = coerce_finite_float(
+        max_single_weight, "max_single_weight", min_value=0.0, max_value=1.0, strict_min=True
+    )
+    sizes = [
+        coerce_finite_int(k, "target_sizes[]", min_value=1) for k in target_sizes
+    ]
+    if not sizes:
+        raise ValueError("target_sizes must be non-empty")
+
+    ensure_unique_columns(returns_df, "returns_df")
+    norm_df = normalize_time_frame(returns_df)
+    if norm_df.empty or norm_df.shape[1] == 0:
         raise ValueError("returns_df has no strategy columns")
+
+    hmap = {
+        str(k): normalize_time_frame(v) if not v.empty else pd.DataFrame()
+        for k, v in (holdings_map or {}).items()
+    }
+    bmap = bucket_map or {}
+
+    # Filter out columns with insufficient finite data (< 2 observations)
+    valid_cols: list[str] = []
+    rejection_log: list[dict[str, Any]] = []
+    for c in list(norm_df.columns):
+        finite_n = int(pd.to_numeric(norm_df[c], errors="coerce").dropna().shape[0])
+        if finite_n < 2:
+            rejection_log.append(
+                {
+                    "action": "DROPPED_INSUFFICIENT_DATA",
+                    "strategy_id": str(c),
+                    "valid_observations": finite_n,
+                }
+            )
+        else:
+            valid_cols.append(str(c))
+
+    if not valid_cols:
+        raise ValueError("No strategy column has at least 2 finite observations")
+
+    work_df = norm_df[valid_cols]
+    n = len(valid_cols)
 
     metrics: dict[str, dict[str, float]] = {}
     tw_avg_weight: dict[str, float] = {}
     tw_set = set(th.crowded_tailwind_buckets)
-    for c in cols:
+    for c in valid_cols:
         metrics[c] = compute_strategy_metrics(
-            returns_df[c], ann_days=th.annualization_days
+            work_df[c], ann_days=th.annualization_days
         )
         wdf = hmap.get(c, pd.DataFrame())
         if not wdf.empty:
@@ -563,14 +712,14 @@ def select_orthogonal_groups(
         else:
             tw_avg_weight[c] = 0.0
 
-    full_corr = returns_df.corr().fillna(0.0)
-    tail_corr = pd.DataFrame(np.eye(n, dtype=float), index=cols, columns=cols)
-    overlap_mat = pd.DataFrame(np.eye(n, dtype=float), index=cols, columns=cols)
+    full_corr = work_df.corr().fillna(0.0)
+    tail_corr = pd.DataFrame(np.eye(n, dtype=float), index=valid_cols, columns=valid_cols)
+    overlap_mat = pd.DataFrame(np.eye(n, dtype=float), index=valid_cols, columns=valid_cols)
     for i in range(n):
         for j in range(i + 1, n):
-            ci, cj = cols[i], cols[j]
+            ci, cj = valid_cols[i], valid_cols[j]
             tc = compute_left_tail_corr(
-                returns_df[ci], returns_df[cj], tail_quantile=th.tail_quantile
+                work_df[ci], work_df[cj], tail_quantile=th.tail_quantile
             )
             tail_corr.loc[ci, cj] = tail_corr.loc[cj, ci] = tc
             ov = compute_lookthrough_overlap(
@@ -578,23 +727,24 @@ def select_orthogonal_groups(
             )
             overlap_mat.loc[ci, cj] = overlap_mat.loc[cj, ci] = ov
 
-    # Rank anchor candidates by standalone Sharpe (prefer clean high-Sharpe core)
     ranked = sorted(
-        cols,
+        valid_cols,
         key=lambda c: (metrics[c]["sharpe"], metrics[c]["calmar"]),
         reverse=True,
     )
     selected: list[str] = [ranked[0]]
-    rejection_log: list[dict[str, Any]] = []
-    max_k = max(target_sizes)
+    max_k = max(sizes)
 
     while len(selected) < min(max_k, n):
-        cur_frame = returns_df[selected].dropna(how="any")
-        # Use risk-parity (inv-vol) weighting during marginal screening so
-        # low-vol bond sleeves and higher-vol equity/commodity sleeves combine fairly.
+        cur_frame = work_df[selected].dropna(how="any")
+        if len(cur_frame) < 2:
+            break
         cur_w = _inv_vol_weights(cur_frame)
         cur_port = (cur_frame * cur_w).sum(axis=1)
         cur_m = compute_strategy_metrics(cur_port, ann_days=th.annualization_days)
+        stress_dates = _stress_dates_from_returns(
+            cur_port, th.core_stress_drawdown_threshold
+        )
 
         best_cand: str | None = None
         best_score = -1e18
@@ -603,12 +753,22 @@ def select_orthogonal_groups(
         for cand in ranked:
             if cand in selected:
                 continue
-            r2 = compute_regression_r_squared(returns_df[cand], returns_df[selected])
+            r2 = compute_regression_r_squared(work_df[cand], work_df[selected])
             max_tc = max(float(tail_corr.loc[cand, s]) for s in selected)
             max_ov = max(float(overlap_mat.loc[cand, s]) for s in selected)
+            max_stress_ov = max(
+                compute_lookthrough_overlap(
+                    hmap.get(cand, pd.DataFrame()),
+                    hmap.get(s, pd.DataFrame()),
+                    stress_dates=stress_dates,
+                )
+                for s in selected
+            )
 
             trial_cols = [*selected, cand]
-            trial_frame = returns_df[trial_cols].dropna(how="any")
+            trial_frame = work_df[trial_cols].dropna(how="any")
+            if len(trial_frame) < 2:
+                continue
             trial_w = _inv_vol_weights(trial_frame)
             trial_port = (trial_frame * trial_w).sum(axis=1)
             trial_m = compute_strategy_metrics(
@@ -616,6 +776,9 @@ def select_orthogonal_groups(
             )
             d_sharpe = trial_m["sharpe"] - cur_m["sharpe"]
             d_mdd = trial_m["mdd"] - cur_m["mdd"]
+            combined_tw = compute_combined_tailwind_weight(
+                trial_w.to_dict(), hmap, bmap, th.crowded_tailwind_buckets
+            )
 
             reasons: list[str] = []
             if r2 > th.max_r_squared:
@@ -625,6 +788,14 @@ def select_orthogonal_groups(
             if max_ov > th.time_avg_overlap_promote:
                 reasons.append(
                     f"overlap={max_ov:.3f}>{th.time_avg_overlap_promote:.2f}"
+                )
+            if max_stress_ov > th.stress_overlap_promote:
+                reasons.append(
+                    f"stress_overlap={max_stress_ov:.3f}>{th.stress_overlap_promote:.2f}"
+                )
+            if combined_tw > th.crowded_bucket_max_avg_weight:
+                reasons.append(
+                    f"tailwind_crowding={combined_tw:.3f}>{th.crowded_bucket_max_avg_weight:.2f}"
                 )
             if d_sharpe < th.marginal_delta_sharpe_promote:
                 reasons.append(
@@ -639,6 +810,7 @@ def select_orthogonal_groups(
                 + 0.5 * (trial_m["calmar"] - cur_m["calmar"])
                 - 0.3 * max_tc
                 - 0.2 * max_ov
+                - 0.2 * max_stress_ov
             )
             if score > best_score:
                 best_score = score
@@ -648,6 +820,8 @@ def select_orthogonal_groups(
                     "r_squared_vs_selected": round(r2, 4),
                     "max_tail_corr": round(max_tc, 4),
                     "max_lookthrough_overlap": round(max_ov, 4),
+                    "max_stress_lookthrough_overlap": round(max_stress_ov, 4),
+                    "combined_tailwind_weight": round(combined_tw, 4),
                     "marginal_delta_sharpe": round(d_sharpe, 4),
                     "marginal_delta_mdd": round(d_mdd, 4),
                 }
@@ -660,7 +834,7 @@ def select_orthogonal_groups(
     for cand in ranked:
         if cand in selected:
             continue
-        r2 = compute_regression_r_squared(returns_df[cand], returns_df[selected])
+        r2 = compute_regression_r_squared(work_df[cand], work_df[selected])
         max_tc = max(float(tail_corr.loc[cand, s]) for s in selected)
         max_ov = max(float(overlap_mat.loc[cand, s]) for s in selected)
         rejection_log.append(
@@ -675,21 +849,29 @@ def select_orthogonal_groups(
         )
 
     groups: dict[str, Any] = {}
-    for k in target_sizes:
+    for k in sizes:
         members = selected[:k]
         if not members:
             continue
-        sub = returns_df[members].dropna(how="any")
+        sub = work_df[members].dropna(how="any")
         w_eq = pd.Series(1.0 / len(members), index=members, dtype=float)
-        w_ic = _inverse_correlation_weights(sub).clip(upper=max_single_weight)
-        w_ic = w_ic / float(w_ic.sum())
-        w_iv = _inv_vol_weights(sub).clip(upper=max_single_weight)
-        w_iv = w_iv / float(w_iv.sum())
+        w_ic = project_capped_simplex(
+            _inverse_correlation_weights(sub), default_max_weight=cap_single
+        )
+        w_iv = project_capped_simplex(
+            _inv_vol_weights(sub), default_max_weight=cap_single
+        )
 
-        m_eq = compute_strategy_metrics((sub * w_eq).sum(axis=1), ann_days=th.annualization_days)
-        m_ic = compute_strategy_metrics((sub * w_ic).sum(axis=1), ann_days=th.annualization_days)
-        m_iv = compute_strategy_metrics((sub * w_iv).sum(axis=1), ann_days=th.annualization_days)
+        port_eq = (sub * w_eq).sum(axis=1)
+        port_ic = (sub * w_ic).sum(axis=1)
+        port_iv = (sub * w_iv).sum(axis=1)
+        m_eq = compute_strategy_metrics(port_eq, ann_days=th.annualization_days)
+        m_ic = compute_strategy_metrics(port_ic, ann_days=th.annualization_days)
+        m_iv = compute_strategy_metrics(port_iv, ann_days=th.annualization_days)
 
+        grp_stress_dates = _stress_dates_from_returns(
+            port_iv, th.core_stress_drawdown_threshold
+        )
         pair_tail = [
             float(tail_corr.loc[members[i], members[j]])
             for i in range(len(members))
@@ -700,6 +882,19 @@ def select_orthogonal_groups(
             for i in range(len(members))
             for j in range(i + 1, len(members))
         ]
+        pair_stress_ov = [
+            compute_lookthrough_overlap(
+                hmap.get(members[i], pd.DataFrame()),
+                hmap.get(members[j], pd.DataFrame()),
+                stress_dates=grp_stress_dates,
+            )
+            for i in range(len(members))
+            for j in range(i + 1, len(members))
+        ]
+        comb_tw = compute_combined_tailwind_weight(
+            w_iv.to_dict(), hmap, bmap, th.crowded_tailwind_buckets
+        )
+
         groups[f"core_{k}"] = {
             "requested_size": int(k),
             "actual_size": len(members),
@@ -708,6 +903,10 @@ def select_orthogonal_groups(
             "inv_vol_weights": {m: round(float(w_iv[m]), 4) for m in members},
             "avg_pairwise_corr": round(float(np.mean(pair_full)), 4) if pair_full else 0.0,
             "max_pairwise_tail_corr": round(float(np.max(pair_tail)), 4) if pair_tail else 0.0,
+            "max_pairwise_stress_overlap": (
+                round(float(np.max(pair_stress_ov)), 4) if pair_stress_ov else 0.0
+            ),
+            "combined_avg_tailwind_weight": round(comb_tw, 4),
             "metrics_equal_weight": {kk: round(vv, 4) for kk, vv in m_eq.items()},
             "metrics_inv_corr": {kk: round(vv, 4) for kk, vv in m_ic.items()},
             "metrics_inv_vol": {kk: round(vv, 4) for kk, vv in m_iv.items()},
@@ -725,7 +924,7 @@ def select_orthogonal_groups(
                 **{k: round(v, 4) for k, v in metrics[c].items()},
                 "avg_tailwind_weight": round(tw_avg_weight[c], 4),
             }
-            for c in cols
+            for c in valid_cols
         },
         "selection_audit": rejection_log,
     }
@@ -746,7 +945,6 @@ def run_self_check() -> dict[str, Any]:
     n_days = 1000
     dates = pd.bdate_range("2022-01-03", periods=n_days)
 
-    # 4 truly orthogonal factor return streams with controlled realized Sharpe
     f_rates = _make_exact_stream(rng, n_days, 1.35, 0.0030)
     f_comm = _make_exact_stream(rng, n_days, 1.25, 0.0075)
     f_ashare = _make_exact_stream(rng, n_days, 1.20, 0.0095)
@@ -764,7 +962,6 @@ def run_self_check() -> dict[str, Any]:
         "core_pure_commodity": f_comm,
         "core_ashare_quality": f_ashare,
         "core_global_trend": f_global,
-        # 8 noisy / higher-drag clones that should be rejected by R^2 & tail corr
         "clone_rates_rp_1": _clone(f_rates, f_global, 0.92, 0.00018, 0.0015),
         "clone_rates_rp_2": _clone(f_rates, f_ashare, 0.90, 0.00022, 0.0018),
         "clone_comm_blend_1": _clone(f_comm, f_global, 0.90, 0.00020, 0.0025),
@@ -868,7 +1065,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     payload = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False)
     if args.output_json is not None:
-        _atomic_write_text(args.output_json, payload + "\n")
+        atomic_write_text(args.output_json, payload + "\n")
     else:
         print(payload)
     return 0

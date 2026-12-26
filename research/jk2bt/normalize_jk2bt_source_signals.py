@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from etf_strategy_lab.core_guards import coerce_finite_float, optional_finite_float
+
 
 def _reject_json_constant(token: str) -> object:
     raise ValueError(f"non-standard JSON constant is not allowed: {token}")
@@ -27,8 +29,7 @@ def _normalize_code(value: object) -> str:
 
 
 def normalize_export(source: Path, *, initial_capital: float) -> pd.DataFrame:
-    if initial_capital <= 0:
-        raise ValueError("initial_capital must be positive")
+    cap = coerce_finite_float(initial_capital, "initial_capital", min_value=0.0, strict_min=True)
     payload = json.loads(source.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     status = payload.get("execution_status")
     if status != "PASS":
@@ -43,7 +44,10 @@ def normalize_export(source: Path, *, initial_capital: float) -> pd.DataFrame:
         raise ValueError(f"source export missing fields: {sorted(missing)}")
     frame["as_of_date"] = pd.to_datetime(frame["as_of"], errors="coerce").dt.strftime("%Y-%m-%d")
     frame["security_code"] = frame["security"].map(_normalize_code)
-    frame["source_target_value"] = pd.to_numeric(frame["target_value"], errors="coerce")
+    frame["source_target_value"] = pd.to_numeric(
+        frame["target_value"].map(optional_finite_float),
+        errors="coerce",
+    )
     frame = frame.dropna(subset=["as_of_date", "source_target_value"])
     frame = frame[frame["source_target_value"] > 0].copy()
     if frame.empty:
@@ -53,7 +57,7 @@ def normalize_export(source: Path, *, initial_capital: float) -> pd.DataFrame:
         duplicates = frame.loc[frame.duplicated(keys, keep=False), keys].drop_duplicates()
         sample = duplicates.to_dict("records")[:5]
         raise ValueError(f"source export has duplicate signal keys: {sample}")
-    frame["target_weight"] = frame["source_target_value"] / float(initial_capital)
+    frame["target_weight"] = frame["source_target_value"] / cap
     columns = ["as_of_date", "security_code", "target_weight", "source_target_value"]
     return frame[columns].sort_values(keys).reset_index(drop=True)
 

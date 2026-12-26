@@ -10,7 +10,8 @@ from research.jk2bt.normalize_jk2bt_source_signals import normalize_export
 def _write_payload(tmp_path, *, status: str, captures: list[dict[str, object]]):
     path = tmp_path / "source.json"
     path.write_text(
-        json.dumps({"execution_status": status, "captures": captures}), encoding="utf-8"
+        json.dumps({"execution_status": status, "captures": captures}, allow_nan=False),
+        encoding="utf-8",
     )
     return path
 

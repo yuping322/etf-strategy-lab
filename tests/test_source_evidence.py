@@ -25,7 +25,8 @@ def test_source_evidence_detects_hash_drift(tmp_path: Path) -> None:
     source_root = root.parent / "jk2bt-main"
     if not source_root.exists():
         pytest.skip("jk2bt-main source repository is not present")
-    raw = yaml.safe_load((root / "research/jk2bt/jk2bt_strategy_sources.yaml").read_text())
+    src_yaml = root / "research/jk2bt/jk2bt_strategy_sources.yaml"
+    raw = yaml.safe_load(src_yaml.read_text(encoding="utf-8"))
     classic = next(
         item for item in raw["sources"] if item["evidence_id"] == "jk2bt_etf_momentum_classic_81"
     )

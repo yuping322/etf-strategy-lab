@@ -23,6 +23,13 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from etf_strategy_lab.core_guards import (
+    atomic_write_text,
+    normalize_time_series,
+    optional_finite_float,
+    safe_cagr,
+)
+
 
 def _reject_json_constant(token: str) -> Any:
     raise ValueError(f"non-standard JSON constant is not allowed: {token}")
@@ -80,8 +87,8 @@ def load_sleeve_map(catalog_path: Path | None) -> dict[str, str]:
 
 
 def compute_nav_metrics(nav: pd.Series, *, ann_turnover: float | None = None) -> dict[str, Any]:
-    s = pd.to_numeric(nav, errors="coerce").dropna().sort_index()
-    s = s[np.isfinite(s) & (s > 0.0)]
+    ann_turnover = optional_finite_float(ann_turnover)
+    s = normalize_time_series(nav, positive_only=True)
     if len(s) < 2:
         return {
             "start_date": str(s.index[0].date()) if len(s) == 1 else None,
@@ -102,7 +109,7 @@ def compute_nav_metrics(nav: pd.Series, *, ann_turnover: float | None = None) ->
     s = s / float(s.iloc[0])
     rets = s.pct_change(fill_method=None).dropna()
     yrs = max(len(rets) / 242.0, 1e-6)
-    cagr = float(s.iloc[-1] ** (1.0 / yrs) - 1.0)
+    cagr = safe_cagr(float(s.iloc[-1]), yrs)
     vol = float(rets.std(ddof=1) * np.sqrt(242.0)) if len(rets) > 1 else 0.0
     sharpe = float((rets.mean() * 242.0) / vol) if vol > 1e-12 else 0.0
     mdd = float((s / s.cummax() - 1.0).min())
@@ -328,13 +335,11 @@ def main() -> None:
     md = render_markdown(report)
     print(md)
     if args.output_md is not None:
-        args.output_md.parent.mkdir(parents=True, exist_ok=True)
-        args.output_md.write_text(md, encoding="utf-8")
+        atomic_write_text(args.output_md, md)
     if args.output_json is not None:
-        args.output_json.parent.mkdir(parents=True, exist_ok=True)
-        args.output_json.write_text(
+        atomic_write_text(
+            args.output_json,
             json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False),
-            encoding="utf-8",
         )
 
 

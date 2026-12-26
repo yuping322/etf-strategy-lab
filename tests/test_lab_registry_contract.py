@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import ast
+import importlib
+import inspect
 from pathlib import Path
 
+import yaml
 from etf_strategy_admission.dependency.registry_lock import build_registry_lock
 from etf_strategy_admission.registry import discover_installed_strategy_registry
 from etf_strategy_admission.runner_support import fixture_provider
@@ -67,31 +70,106 @@ def test_formal_strategies_only_import_allowed_core_surfaces() -> None:
     )
 
 
-def test_no_deprecated_pct_change_default_fill_method() -> None:
-    scan_roots = (
+def _iter_non_frozen_py_files(*, include_tests: bool = False) -> list[Path]:
+    scan_roots = [
         REPO_ROOT / "src" / "etf_strategy_lab" / "overlays",
+        REPO_ROOT / "src" / "etf_strategy_lab" / "core_guards.py",
         REPO_ROOT / "strategies_candidates",
         REPO_ROOT / "research",
         REPO_ROOT / "data_legacy",
-    )
-    violations: list[str] = []
+    ]
+    if include_tests:
+        scan_roots.append(REPO_ROOT / "tests")
+    files: list[Path] = []
     for root in scan_roots:
-        if not root.is_dir():
-            continue
-        for path in sorted(root.rglob("*.py")):
-            if "__pycache__" in path.parts:
-                continue
-            rel = path.relative_to(REPO_ROOT).as_posix()
-            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-            for node in ast.walk(tree):
-                if (
-                    isinstance(node, ast.Call)
-                    and isinstance(node.func, ast.Attribute)
-                    and node.func.attr == "pct_change"
-                ):
-                    kw_map = {kw.arg: ast.unparse(kw.value) for kw in node.keywords if kw.arg}
-                    if kw_map.get("fill_method") != "None":
-                        violations.append(f"{rel}:{node.lineno}")
+        if root.is_file():
+            files.append(root)
+        elif root.is_dir():
+            for path in sorted(root.rglob("*.py")):
+                if "__pycache__" not in path.parts:
+                    files.append(path)
+    return files
+
+
+def test_no_deprecated_pct_change_default_fill_method() -> None:
+    violations: list[str] = []
+    for path in _iter_non_frozen_py_files(include_tests=False):
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "pct_change"
+            ):
+                kw_map = {kw.arg: ast.unparse(kw.value) for kw in node.keywords if kw.arg}
+                if kw_map.get("fill_method") != "None":
+                    violations.append(f"{rel}:{node.lineno}")
     assert violations == [], (
         "All .pct_change() calls must pass fill_method=None:\n" + "\n".join(violations)
     )
+
+
+def test_no_unqualified_json_dumps_in_lab_modules() -> None:
+    """Permanent AST guard: every json.dumps/json.dump must set allow_nan=False."""
+    violations: list[str] = []
+    for path in _iter_non_frozen_py_files(include_tests=True):
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr in ("dumps", "dump")
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "json"
+            ):
+                kw_map = {kw.arg: ast.unparse(kw.value) for kw in node.keywords if kw.arg}
+                if kw_map.get("allow_nan") != "False":
+                    violations.append(f"{rel}:{node.lineno}")
+    assert violations == [], (
+        "All json.dumps/json.dump calls must pass allow_nan=False:\n" + "\n".join(violations)
+    )
+
+
+def test_explicit_utf8_encoding_on_path_io_in_lab_modules() -> None:
+    """Permanent AST guard: every Path.read_text/write_text must pass encoding."""
+    violations: list[str] = []
+    for path in _iter_non_frozen_py_files(include_tests=True):
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr in ("read_text", "write_text")
+            ):
+                kw_map = {kw.arg: ast.unparse(kw.value) for kw in node.keywords if kw.arg}
+                if "encoding" not in kw_map:
+                    violations.append(f"{rel}:{node.lineno}: .{node.func.attr}()")
+    assert violations == [], (
+        "All Path.read_text()/write_text() calls must specify encoding='utf-8':\n"
+        + "\n".join(violations)
+    )
+
+
+def test_orthogonal_core_blueprint_matches_overlays_v4_signatures() -> None:
+    """Contract guard: blueprint YAML functions and kwargs must match overlays_v4."""
+    bp_path = REPO_ROOT / "research" / "orthogonal_core_groups.yaml"
+    bp = yaml.safe_load(bp_path.read_text(encoding="utf-8"))
+
+    def _verify_spec(spec: str, cfg: dict[str, object], ctx: str) -> None:
+        mod_name, fn_name = spec.split(":", 1)
+        mod = importlib.import_module(mod_name)
+        fn = getattr(mod, fn_name)
+        valid_params = set(inspect.signature(fn).parameters.keys())
+        unknown = [
+            k for k in cfg if k not in valid_params and k not in {"function", "eval_frequency"}
+        ]
+        assert unknown == [], f"{ctx} has unknown parameters for {spec}: {unknown}"
+
+    for name, cfg in bp["overlays_v4_defaults"].items():
+        _verify_spec(cfg["function"], cfg, f"overlays_v4_defaults.{name}")
+    for gname, gcfg in bp["groups"].items():
+        ma = gcfg["meta_allocator"]
+        _verify_spec(ma["function"], ma, f"groups.{gname}.meta_allocator")

@@ -44,7 +44,7 @@ def test_build_intraday_source_input_is_immutable(tmp_path: Path) -> None:
         codes=["510300.XSHG"],
     )
     assert result.exists()
-    manifest = json.loads((output / "source_input_manifest.json").read_text())
+    manifest = json.loads((output / "source_input_manifest.json").read_text(encoding="utf-8"))
     assert manifest["frequency"] == "raw_intraday"
     assert manifest["security_codes"] == ["510300.XSHG"]
     assert manifest["schema_version"] == "jk2bt_source_input_intraday/1.1"
@@ -64,7 +64,7 @@ def test_build_intraday_source_input_is_immutable(tmp_path: Path) -> None:
         captured_at="2026-08-01T00:00:00+08:00",
     )
     metadata_manifest = json.loads(
-        (output_with_metadata / "source_input_manifest.json").read_text()
+        (output_with_metadata / "source_input_manifest.json").read_text(encoding="utf-8")
     )
     assert metadata_manifest["source_metadata_status"] == "provided"
     with pytest.raises(FileExistsError):

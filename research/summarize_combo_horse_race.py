@@ -20,6 +20,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from etf_strategy_lab.core_guards import atomic_write_text
+
 
 def _reject_json_constant(token: str) -> object:
     raise ValueError(f"non-standard JSON constant is not allowed: {token}")
@@ -354,8 +356,7 @@ def main(argv: list[str] | None = None) -> int:
     rows, corr_df = evaluate_combo_states(combos)
     md = render_markdown(rows, corr_df)
     if args.output is not None:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(md, encoding="utf-8")
+        atomic_write_text(args.output, md)
     else:
         print(md)
     return 0
