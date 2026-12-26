@@ -1,0 +1,20 @@
+[project]
+name = "etf-strategy-exus-slow-trend-premguard"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["etf-strategy-admission"]
+
+[project.entry-points."etf_strategy_admission.intent_builders"]
+etf_exus_slow_trend_premguard_v1 = "etf_exus_slow_trend_premguard:generate_intent"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["etf_exus_slow_trend_premguard.py"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"strategy.yaml" = "etf_exus_slow_trend_premguard/strategy.yaml"
+"data_requirements.yaml" = "etf_exus_slow_trend_premguard/data_requirements.yaml"
+"profiles" = "etf_exus_slow_trend_premguard/profiles"

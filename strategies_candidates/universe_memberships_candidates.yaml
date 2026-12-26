@@ -106,3 +106,23 @@ universes:
       - 511880.SH
     source_evidence_id: round3_s29_pure_commodity_futures_vt_20261222
     effective_from: "2020-04-20"
+
+  exus_qdii_slow_trend_pool:
+    description: W5 Ex-US Global Slow Trend (MA200) + PIT QDII Premium Guard (DAX/Nikkei/HSI + MMF)
+    tradable_codes:
+      - 513030.SH
+      - 513520.SH
+      - 159920.SZ
+      - 511880.SH
+    source_evidence_id: etf_exus_slow_trend_premguard_pass_20261225
+    effective_from: "2016-05-03"
+
+  comm_futures_oi_trend_pool:
+    description: W4 Domestic Commodity Futures Dual-MA + OI Confirmation + 8% VolTarget (Soymeal/Nonferrous/Energy + MMF)
+    tradable_codes:
+      - 159985.SZ
+      - 159980.SZ
+      - 159981.SZ
+      - 511880.SH
+    source_evidence_id: etf_comm_futures_oi_trend_pass_20261225
+    effective_from: "2020-05-27"

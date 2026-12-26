@@ -1,0 +1,87 @@
+schema_version: etf_strategy_card/1.0
+strategy_id: etf_comm_futures_oi_trend
+version: v1
+display_name: ETF Domestic Commodity Futures Dual-MA + OI Confirmation + 8% VolTarget
+status: registered
+family: momentum
+hypothesis:
+  economic_logic: trade the 3 pure domestic commodity futures ETFs (159985.SZ Soybean
+    Meal, 159980.SZ Nonferrous, 159981.SZ Energy/Chem) on weekly dual-MA confirmation
+    (close > MA40 and close > MA100) with 8% VolTarget and lagged futures open-interest
+    (OI_MA20 > OI_MA60) conviction sizing (1.0x when OI expands, 0.5x otherwise)
+  expected_edge: deliver a pure zero-equity/zero-gold/zero-bond commodity futures
+    trend sleeve (G2=0.0%, crisis corr 0.08 vs CORE_4, residual Sharpe 0.81) where
+    OI expansion confirms institutional flow and improves OOS 20bps Sharpe from 0.44
+    (FAIL) to 0.53 (PASS) while cutting turnover and MDD
+  falsification: prolonged sideways or deflationary domestic commodity markets park
+    the sleeve in MMF; futures OI structure changes can weaken OI confirmation edge
+universe:
+  sleeves:
+  - commodity
+  - defensive
+  universe_policy: liquid_etf_v1
+  min_listing_days: 0
+  min_adv_20d_cny: 0
+  clone_policy: best_liquidity_tracking_cost
+signal_definition:
+  implementation: etf_comm_futures_oi_trend_v1
+  score: pit_signal_weights
+  selection:
+    type: rule_based
+  allocation:
+    type: risk_managed
+  rebalance:
+    type: periodic
+execution:
+  decision_time: T_close
+  effective_from: T_plus_1_open
+  primary_model: next_open
+  alternatives: []
+  max_participation: 0.02
+  min_trade_notional_cny: 10000
+  allow_renormalize_after_reject: false
+data:
+  sources:
+  - logical_name: etf_market_daily
+    known_at: T_close
+  - logical_name: etf_instrument_master
+    known_at: effective_interval
+  point_in_time_risks:
+  - listing_date_availability
+  - futures_oi_settlement_lag
+evidence:
+  external_project: new_directions_redteam_20261225
+  external_code_revision: pending
+  source_evidence_id: etf_comm_futures_oi_trend_pass_20261225
+  equivalence_status: pending
+  experiment_family: etf_comm_futures_oi_trend
+  final_experiment_id: pending
+  trial_census_status: missing
+  research_period:
+  - '2020-05-27'
+  - '2021-12-31'
+  validation_period:
+  - '2022-01-04'
+  - '2022-12-30'
+  lockbox_period:
+  - '2023-01-03'
+  - '2026-12-25'
+expected_defects:
+- regime_whipsaw
+risk_budget:
+  max_portfolio_weight: 1.0
+  max_single_etf_weight: 1.0
+  max_sleeve_weight: 1.0
+  max_underlying_index_weight: 1.0
+  max_monthly_turnover: 1.0
+admission:
+  requested_role: Diversifier
+  minimum_decision: Watch
+  hard_blocks:
+  - pit_failed
+  - accounting_unbalanced
+  - no_lockbox
+ownership:
+  owner: etf_research
+  created_at: '2026-12-25T23:30:00+08:00'
+  strategy_entrypoint: etf_comm_futures_oi_trend:generate_intent

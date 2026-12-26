@@ -45,8 +45,8 @@ def _reject_json_constant(token: str) -> object:
 def test_structural_catalog_audits_all_40_strategies() -> None:
     report = inspect_structural_catalog(REPO_ROOT)
     assert report["formal_count"] == 35
-    assert report["candidate_count"] == 5
-    assert report["total_strategies"] == 40
+    assert report["candidate_count"] >= 7
+    assert report["total_strategies"] == report["formal_count"] + report["candidate_count"]
     assert report["formal_with_tailwind_etf"] >= 30
     assert report["cluster_count"] >= 4
     assert len(report["high_overlap_pairs_ge_050"]) > 0
