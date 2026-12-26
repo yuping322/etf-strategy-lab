@@ -99,7 +99,8 @@ def fetch_source_input(
         "columns": list(result.columns),
     }
     (output / "source_input_manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
+        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False),
+        encoding="utf-8",
     )
     return data_path
 
@@ -132,7 +133,7 @@ def main() -> int:
         with_nav=args.with_nav,
         nav_codes=args.nav_codes,
     )
-    print(json.dumps({"output": str(data_path), "status": "PASS"}))
+    print(json.dumps({"output": str(data_path), "status": "PASS"}, allow_nan=False))
     return 0
 
 

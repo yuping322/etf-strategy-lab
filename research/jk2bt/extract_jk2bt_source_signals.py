@@ -406,7 +406,7 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
             "run_log": str(run_log),
         }
         args.output.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+            json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8"
         )
         return payload
 
@@ -1130,7 +1130,9 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
         "pnl_pct": result.get("pnl_pct") if result else None,
         "run_log": str(run_log),
     }
-    args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    args.output.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8"
+    )
     return payload
 
 
@@ -1169,6 +1171,7 @@ def main() -> int:
                 "status": status,
             },
             ensure_ascii=False,
+            allow_nan=False,
         )
     )
     return 0 if status == "PASS" else 2

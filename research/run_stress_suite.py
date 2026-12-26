@@ -387,7 +387,9 @@ def main() -> None:
                 print(f"{res['strategy_id']:26s} | {res['status']}", flush=True)
 
     out_json = args.out_root / f"{args.mode}_summary.json"
-    out_json.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    out_json.write_text(
+        json.dumps(results, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8"
+    )
     print(f"Saved {len(results)} results to {out_json}")
 
 

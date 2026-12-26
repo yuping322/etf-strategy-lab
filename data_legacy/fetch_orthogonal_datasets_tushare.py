@@ -62,7 +62,8 @@ class TushareHTTPClient:
                 "token": self.token,
                 "params": params or {},
                 "fields": fields,
-            }
+            },
+            allow_nan=False,
         ).encode("utf-8")
         last_err: Exception | None = None
         for attempt in range(self.max_retries):

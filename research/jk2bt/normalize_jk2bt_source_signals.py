@@ -77,9 +77,18 @@ def main() -> int:
         frame = normalize_export(args.input, initial_capital=args.initial_capital)
         write_immutable(frame, args.output)
     except (FileExistsError, FileNotFoundError, ValueError) as exc:
-        print(json.dumps({"output": str(args.output), "status": "BLOCK", "error": str(exc)}))
+        print(
+            json.dumps(
+                {"output": str(args.output), "status": "BLOCK", "error": str(exc)}, allow_nan=False
+            )
+        )
         return 2
-    print(json.dumps({"output": str(args.output), "signal_count": len(frame), "status": "PASS"}))
+    print(
+        json.dumps(
+            {"output": str(args.output), "signal_count": len(frame), "status": "PASS"},
+            allow_nan=False,
+        )
+    )
     return 0
 
 

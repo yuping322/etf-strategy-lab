@@ -55,7 +55,7 @@ def build_historical_pit_bundle(source: Path, destination: Path) -> Path:
         )
         evidence_path = staging / "pit_reconstruction.json"
         evidence_path.write_text(
-            json.dumps(evidence, indent=2, sort_keys=True) + "\n",
+            json.dumps(evidence, indent=2, sort_keys=True, allow_nan=False) + "\n",
             encoding="utf-8",
         )
         evidence_sha256 = _sha256(evidence_path)

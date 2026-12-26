@@ -116,7 +116,8 @@ def build_source_input(
         "columns": list(result.columns),
     }
     (output / "source_input_manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
+        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False),
+        encoding="utf-8",
     )
     return data_path
 
@@ -150,7 +151,7 @@ def main() -> int:
         authorization_ref=args.authorization_ref,
         captured_at=args.captured_at,
     )
-    print(json.dumps({"output": str(path), "status": "PASS"}))
+    print(json.dumps({"output": str(path), "status": "PASS"}, allow_nan=False))
     return 0
 
 
