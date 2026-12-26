@@ -1,0 +1,80 @@
+schema_version: etf_strategy_card/1.0
+strategy_id: etf_vol_regime_convexity
+version: v1
+display_name: ETF Volatility Regime & Asymmetric Defensive Satellite
+status: registered
+family: timing_overlay
+hypothesis:
+  economic_logic: "use CSI300 realized volatility and short-horizon drawdown shocks to gate three orthogonal pre-2015 risk sleeves (Gold, Nasdaq-100, SSE Dividend) with vol-targeted sizing and hard trailing stops, parking residual capital in a hysteresis-protected PIT Treasury/MMF defensive stack"
+  expected_edge: "harvest calm-regime carry across uncorrelated global/commodity/dividend sleeves while switching rapidly to duration-convex treasuries during equity stress and drawdowns"
+  falsification: "prolonged simultaneous equity-bond-gold liquidity crashes or high-turnover whipsaw around MA20/RV thresholds erodes net-of-cost excess return"
+universe:
+  sleeves: [defensive, broad_style, commodity, global_equity]
+  universe_policy: liquid_etf_v1
+  min_listing_days: 120
+  min_adv_20d_cny: 20000000
+  clone_policy: best_liquidity_tracking_cost
+signal_definition:
+  implementation: vol_regime_convexity_v1
+  reference_index: 000300.XSHG
+  risky_caps: {"518880.SH": 0.35, "513100.SH": 0.30, "510880.SH": 0.18}
+  bond_5y_code: 511010.SH
+  bond_10y_code: 511260.SH
+  mmf_code: 511880.SH
+  max_risky_weight: 0.70
+  vol_target_slot: 0.075
+  rv_calm: 0.20
+  rv_exit: 0.22
+  csi_ma20_rv_floor: 0.12
+  csi_5d_shock: -0.025
+  csi_3d_shock: -0.020
+  stop_drawdown: -0.055
+  max_hold_sessions: 40
+  rv_gold_cap: 0.21
+  rv_eq_cap: 0.22
+  bond_ma_hysteresis: 0.005
+  score: vol_regime_convexity_score
+  gate: {gate_id: vol_regime_convexity_v1, gate_version: v1}
+  selection: {type: multi_sleeve_regime_switch}
+  allocation: {type: vol_targeted_capped}
+  rebalance: {type: daily}
+execution:
+  decision_time: T_close
+  effective_from: T_plus_1_open
+  primary_model: next_open
+  alternatives: []
+  max_participation: 0.02
+  min_trade_notional_cny: 10000
+  allow_renormalize_after_reject: false
+data:
+  sources:
+    - {logical_name: etf_market_daily, known_at: T_close}
+    - {logical_name: index_market_daily, known_at: T_close}
+    - {logical_name: etf_instrument_master, known_at: effective_interval}
+  point_in_time_risks: [index_availability, pit_10y_bond_listing_guard, holding_peak_state_consistency]
+evidence:
+  external_project: satellite_replacement_20261222
+  external_code_revision: local_pit_12y_v18a
+  source_evidence_id: vol_regime_convexity_v1_20261222
+  equivalence_status: pending
+  experiment_family: etf_vol_regime_convexity
+  final_experiment_id: vol_regime_convexity_v18a
+  trial_census_status: complete
+  research_period: [2015-01-05, 2020-12-31]
+  validation_period: [2021-01-01, 2023-12-31]
+  lockbox_period: [2024-01-01, 2026-12-21]
+expected_defects: [overnight_gap_risk, moderate_turnover_cost_sensitivity]
+risk_budget:
+  max_portfolio_weight: 1.0
+  max_single_etf_weight: 1.0
+  max_sleeve_weight: 1.0
+  max_underlying_index_weight: 1.0
+  max_monthly_turnover: 3.0
+admission:
+  requested_role: Satellite
+  minimum_decision: Admit
+  hard_blocks: [pit_failed, accounting_unbalanced, no_lockbox]
+ownership:
+  owner: etf_research
+  created_at: 2026-12-22T12:00:00+08:00
+  strategy_entrypoint: etf_vol_regime_convexity:generate_intent

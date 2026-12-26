@@ -126,3 +126,15 @@ universes:
       - 511880.SH
     source_evidence_id: etf_comm_futures_oi_trend_pass_20261225
     effective_from: "2020-05-27"
+
+  vol_regime_convexity_6etf_pool:
+    description: Volatility-regime & asymmetric defensive convexity satellite pool (Gold/NDX/Dividend + PIT 10Y/5Y CGB/MMF)
+    tradable_codes:
+      - 518880.SH
+      - 513100.SH
+      - 510880.SH
+      - 511260.SH
+      - 511010.SH
+      - 511880.SH
+    source_evidence_id: vol_regime_convexity_6etf_pool_v1_20261222
+    effective_from: "2014-01-02"
