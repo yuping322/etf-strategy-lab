@@ -1,0 +1,133 @@
+schema_version: orthogonal_core_groups/1.0
+status: research_blueprint
+note: >
+  Non-invasive portfolio group definitions built on top of existing formal
+  strategies (src/etf_strategy_lab/strategies/) and Round 1-4 PASS candidates
+  (strategies_candidates/). Zero edits to any underlying strategy bundle.
+
+overlays_v4_defaults:
+  pca_absorption_hysteresis:
+    function: etf_strategy_lab.overlays.overlays_v4:compute_pca_absorption_hysteresis_scale
+    cov_window: 60
+    z_window: 252
+    n_eigs: 3
+    enter_z: 1.5
+    exit_z: 0.3
+    stress_scale: 0.50
+    eval_frequency: weekly
+  crowding_cap_and_corr_breaker:
+    function: etf_strategy_lab.overlays.overlays_v4:apply_crowding_cap_overlay
+    tailwind_codes:
+      - 513100.SH
+      - 513500.SH
+      - 518880.SH
+      - 511260.SH
+      - 511010.SH
+    max_tailwind_weight: 0.65
+    corr_breaker_threshold: 0.70
+    corr_breaker_scale: 0.70
+    cash_code: 511880.SH
+  qdii_premium_guard:
+    function: etf_strategy_lab.overlays.overlays_v4:apply_qdii_premium_guard_filter
+    max_buy_premium: 0.02
+    mode: skip
+    cash_code: 511880.SH
+
+groups:
+  CORE_4_FORMAL_V1:
+    description: >
+      4-core orthogonal portfolio using ONLY currently registered formal
+      strategies (zero candidate promotion required; immediately runnable).
+    meta_allocator:
+      function: etf_strategy_lab.overlays.overlays_v4:compute_capped_hrp_meta_weights
+      method: inv_corr
+      lookback: 120
+      default_max_weight: 0.35
+      group_caps:
+        - name: equity_offensive_cap
+          members:
+            - etf_ashare_bab_erp_quality
+            - etf_global_offensive_trend
+          max_weight: 0.55
+    sleeves:
+      - risk_role: rates_and_defensive_anchor
+        strategy_id: etf_zero_eq_defensive_parity
+        profile: zero_eq_def_5etf_bond_guard_v1.yaml
+        single_cap: 0.35
+      - risk_role: commodity_inflation_cta
+        strategy_id: etf_commodity_cta
+        profile: commodity_cta_5etf_v1.yaml
+        single_cap: 0.30
+      - risk_role: pure_ashare_quality_alpha
+        strategy_id: etf_ashare_bab_erp_quality
+        profile: ashare_bab_erp_k2_monthly_v1.yaml
+        single_cap: 0.30
+      - risk_role: global_slow_trend_beta
+        strategy_id: etf_global_offensive_trend
+        profile: global_off_4etf_ma200_v2.yaml
+        single_cap: 0.30
+
+  CORE_4_PURE_V1:
+    description: >
+      4-core maximum-orthogonality portfolio upgrading 3 sleeves with Round 1-4
+      PASS zero-tailwind candidate bundles (#36, #29, #21) so each sleeve owns
+      a disjoint macro risk driver.
+    meta_allocator:
+      function: etf_strategy_lab.overlays.overlays_v4:compute_capped_hrp_meta_weights
+      method: hrp_dd
+      lookback: 120
+      dd_penalty_lambda: 1.5
+      default_max_weight: 0.35
+      group_caps:
+        - name: equity_offensive_cap
+          members:
+            - etf_sector_ir_ensemble_vt
+            - etf_global_offensive_trend
+          max_weight: 0.55
+    sleeves:
+      - risk_role: pure_rates_duration_cycle
+        strategy_id: etf_rate_curve_duration_v2
+        profile: rate_curve_duration_hyst_v1.yaml
+        tier: candidate_#36
+        single_cap: 0.35
+      - risk_role: pure_commodity_futures_cta
+        strategy_id: etf_pure_commodity_futures_vt
+        profile: pure_comm_3etf_vt8_usd_guard_v1.yaml
+        tier: candidate_#29_#39a
+        single_cap: 0.30
+      - risk_role: pure_ashare_sector_ir
+        strategy_id: etf_sector_ir_ensemble_vt
+        profile: sector_ir_ensemble_vt12_v1.yaml
+        tier: candidate_#21
+        single_cap: 0.30
+      - risk_role: global_slow_trend_beta
+        strategy_id: etf_global_offensive_trend
+        profile: global_off_4etf_ma200_v2.yaml
+        tier: formal
+        single_cap: 0.30
+
+  CORE_3_DEFENSIVE_V1:
+    description: >
+      3-core ultra-low-maintenance defensive portfolio with near-zero US/Gold
+      tailwind crowding, suitable for conservative or low-turnover capital.
+    meta_allocator:
+      function: etf_strategy_lab.overlays.overlays_v4:compute_capped_hrp_meta_weights
+      method: inv_corr
+      lookback: 120
+      default_max_weight: 0.45
+    sleeves:
+      - risk_role: zero_gold_dividend_duration_anchor
+        strategy_id: etf_dividend_duration_dumbbell
+        profile: dividend_duration_dumbbell_v1.yaml
+        tier: candidate_#26
+        single_cap: 0.45
+      - risk_role: pure_commodity_futures_cta
+        strategy_id: etf_pure_commodity_futures_vt
+        profile: pure_comm_3etf_vt8_usd_guard_v1.yaml
+        tier: candidate_#29_#39a
+        single_cap: 0.35
+      - risk_role: pure_ashare_quality_alpha
+        strategy_id: etf_ashare_bab_erp_quality
+        profile: ashare_bab_erp_k2_monthly_v1.yaml
+        tier: formal
+        single_cap: 0.35
