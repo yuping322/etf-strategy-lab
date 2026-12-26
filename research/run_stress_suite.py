@@ -24,6 +24,7 @@ import yaml
 
 from etf_strategy_lab.core_guards import (
     atomic_write_text,
+    coerce_finite_float,
     coerce_finite_int,
     normalize_time_series,
     parse_trade_dates,
@@ -149,14 +150,15 @@ def combine_strategy_navs(
         str(k): normalize_time_series(v, positive_only=True)
         for k, v in nav_map.items()
     }
+    validated_weights: dict[str, float] = {}
+    for k, w_raw in weights.items():
+        validated_weights[str(k)] = coerce_finite_float(
+            w_raw, f"weights[{k!r}]", min_value=0.0
+        )
     cols = [
         c
-        for c in weights
-        if c in clean_map
-        and not clean_map[c].empty
-        and not isinstance(weights[c], bool)
-        and np.isfinite(float(weights[c]))
-        and float(weights[c]) > 0.0
+        for c, w_val in validated_weights.items()
+        if c in clean_map and not clean_map[c].empty and w_val > 0.0
     ]
     if not cols:
         raise ValueError("combine_strategy_navs requires at least one positive matching weight")
@@ -174,7 +176,7 @@ def combine_strategy_navs(
     rets = df_nav.pct_change(fill_method=None).dropna()
     if rets.empty:
         raise ValueError("combine_strategy_navs produced zero aligned return observations")
-    w_vec = np.array([float(weights[c]) for c in cols], dtype=float)
+    w_vec = np.array([validated_weights[c] for c in cols], dtype=float)
     w_vec = w_vec / w_vec.sum()
 
     # Periodic rebalance simulation across strategies

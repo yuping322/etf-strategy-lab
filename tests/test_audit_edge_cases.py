@@ -512,3 +512,25 @@ def test_select_orthogonal_core_group_empty_and_constant_frames() -> None:
     w_one = mod_sel._inverse_correlation_weights(one_row)
     assert pytest.approx(float(w_one.sum()), abs=1e-9) == 1.0
     assert pytest.approx(float(mod_sel._inv_vol_weights(one_row).sum()), abs=1e-9) == 1.0
+
+
+def test_parse_trade_dates_handles_numeric_yyyymmdd_without_1970_ns_bug() -> None:
+    assert parse_trade_dates(20250102) == pd.Timestamp("2025-01-02")
+    assert parse_trade_dates(20250103.0) == pd.Timestamp("2025-01-03")
+    s_int = parse_trade_dates(pd.Series([20250102, 20250103]))
+    assert list(s_int) == [pd.Timestamp("2025-01-02"), pd.Timestamp("2025-01-03")]
+    s_flt = parse_trade_dates(pd.Series([20250102.0, np.nan]))
+    assert s_flt.iloc[0] == pd.Timestamp("2025-01-02")
+    assert pd.isna(s_flt.iloc[1])
+
+
+def test_combine_strategy_navs_rejects_negative_and_non_finite_weights() -> None:
+    mod_ss = _load_module("research/run_stress_suite.py", "res_stress_audit_neg")
+    d = pd.bdate_range("2024-01-02", periods=10)
+    nav_a = pd.Series(np.linspace(1.0, 1.05, 10), index=d)
+    nav_b = pd.Series(np.linspace(1.0, 1.02, 10), index=d)
+
+    with pytest.raises(ValueError, match="weights"):
+        mod_ss.combine_strategy_navs({"a": nav_a, "b": nav_b}, {"a": -0.2, "b": 1.2})
+    with pytest.raises(ValueError, match="weights"):
+        mod_ss.combine_strategy_navs({"a": nav_a, "b": nav_b}, {"a": float("nan"), "b": 1.0})
