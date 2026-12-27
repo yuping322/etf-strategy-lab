@@ -10,8 +10,12 @@ dependencies = [
   "pyyaml>=6.0",
 ]
 
+[project.optional-dependencies]
+research = ["scipy>=1.10,<2"]
+
 [dependency-groups]
 dev = [
+  "scipy>=1.10,<2",
   "pytest>=7.4",
   "ruff>=0.6",
   "mypy>=1.8",

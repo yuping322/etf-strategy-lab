@@ -21,7 +21,7 @@ jobs:
           uv venv --python 3.12
           uv pip install --python .venv/bin/python \
             "etf-strategy-admission @ git+https://github.com/yuping322/etf-strategy-admission.git@v3.0.0" \
-            -e . pytest ruff mypy build -r requirements-qdata.txt
+            -e ".[research]" pytest ruff mypy build -r requirements-qdata.txt
       - name: Verify built wheel includes strategy YAML assets
         run: |
           uv build --wheel
