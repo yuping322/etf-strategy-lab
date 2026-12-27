@@ -652,7 +652,7 @@ def main() -> int:
     parser.add_argument(
         "--engine",
         choices=["auto", "qdata", "legacy"],
-        default="auto",
+        default=None,
         help="orthogonal sync engine (default: auto -> qdata when installed, else legacy)",
     )
     args = parser.parse_args()
@@ -672,15 +672,12 @@ def main() -> int:
         else load_catalog_codes(Path(args.catalog))
     )
 
-    mode = (args.engine or os.environ.get("ETF_LAB_DATA_ENGINE", "auto")).strip().lower()
-    use_qdata = mode == "qdata"
-    if mode == "auto":
-        try:
-            import qdata.export.etf_bundle  # noqa: F401
+    if __package__:
+        from .qdata_engine import resolve_engine
+    else:
+        from qdata_engine import resolve_engine
 
-            use_qdata = True
-        except ImportError:
-            use_qdata = False
+    use_qdata = resolve_engine(args.engine) == "qdata"
     if use_qdata:
         from qdata.export.etf_bundle import sync_orthogonal_datasets_to_bundle
 

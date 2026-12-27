@@ -22,3 +22,23 @@ def test_data_legacy_scripts_expose_qdata_engine():
         assert res.returncode == 0, f"{name} --help failed: {res.stderr}"
         assert "--engine" in res.stdout
         assert "qdata" in res.stdout
+
+
+
+def test_v2_engine_precedence_and_optional_install(monkeypatch):
+    from types import SimpleNamespace
+
+    import pytest
+
+    monkeypatch.syspath_prepend(str(REPO_ROOT / "data_legacy"))
+    from qdata_engine import resolve_engine
+
+    monkeypatch.setenv("ETF_LAB_DATA_ENGINE", "legacy")
+    assert resolve_engine(None) == "legacy"
+    monkeypatch.setenv("ETF_LAB_DATA_ENGINE", "bad")
+    with pytest.raises(ValueError):
+        resolve_engine(None)
+    monkeypatch.setitem(sys.modules, "qdata", SimpleNamespace(__version__="1.0.1"))
+    assert resolve_engine("auto") == "legacy"
+    with pytest.raises(RuntimeError, match="qdata v2"):
+        resolve_engine("qdata")

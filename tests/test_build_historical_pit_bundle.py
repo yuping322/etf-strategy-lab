@@ -13,9 +13,12 @@ from etf_strategy_admission.automated_governance import build_data_technical_pol
 from etf_strategy_admission.data.bundle import verify_bundle_manifest, write_bundle_manifest
 
 
+@pytest.mark.parametrize("use_qdata", [False, True])
 def test_historical_pit_bundle_preserves_capture_and_models_publication(
-    tmp_path: Path, monkeypatch: object
+    tmp_path: Path, monkeypatch: object, use_qdata: bool
 ) -> None:
+    if use_qdata:
+        pytest.importorskip("qdata", minversion="2.0")
     monkeypatch.syspath_prepend(str(Path(__file__).parents[1] / "data_legacy"))
     module = importlib.import_module("build_historical_pit_bundle")
     source = tmp_path / "source"
@@ -50,7 +53,7 @@ def test_historical_pit_bundle_preserves_capture_and_models_publication(
     )
     destination = tmp_path / "engineering"
 
-    result = module.build_historical_pit_bundle(source, destination)
+    result = module.build_historical_pit_bundle(source, destination, use_qdata=use_qdata)
 
     assert result == destination
     assert verify_bundle_manifest(destination)["status"] == "PASS"

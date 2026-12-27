@@ -20,3 +20,8 @@ uv pip install --python .venv/bin/python -e ../etf-strategy-admission -e . pytes
 .venv/bin/pytest -q
 .venv/bin/ruff check src tests research data_legacy
 ```
+
+## qdata v2
+
+在项目环境执行 `python -m pip install -r requirements-qdata.txt`，安装与 `routine-lake-v2-r1` 一致的固定版本。
+data_legacy 下的两个脚本使用 --engine qdata 或 ETF_LAB_DATA_ENGINE=qdata，命令行优先。--engine legacy 保留原路径。历史重建的发布时间模型只供工程回测，不能充当前瞻采集证据。

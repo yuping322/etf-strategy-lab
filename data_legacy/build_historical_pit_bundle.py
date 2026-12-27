@@ -18,7 +18,9 @@ PUBLICATION_POLICY = "tencent_daily_publication_model_2030/v1"
 USE_SCOPE = "engineering_historical_backtest_only"
 
 
-def build_historical_pit_bundle(source: Path, destination: Path) -> Path:
+def build_historical_pit_bundle(
+    source: Path, destination: Path, *, use_qdata: bool = False
+) -> Path:
     from etf_strategy_admission.data.bundle import verify_bundle_manifest, write_bundle_manifest
 
     source_receipt = verify_bundle_manifest(source)
@@ -36,10 +38,25 @@ def build_historical_pit_bundle(source: Path, destination: Path) -> Path:
     destination.parent.mkdir(parents=True, exist_ok=True)
 
     try:
-        shutil.copytree(source, staging)
+        if use_qdata:
+            from qdata.export.etf_bundle import build_historical_pit_bundle as qdata_build_hist
+
+            qdata_build_hist(source, staging)
+            # Keep sidecars outside the SDK's Parquet-only export.
+            for item in source.iterdir():
+                if (staging / item.name).exists():
+                    continue
+                if item.is_dir():
+                    shutil.copytree(item, staging / item.name)
+                else:
+                    shutil.copy2(item, staging / item.name)
+        else:
+            shutil.copytree(source, staging)
         (staging / "bundle_manifest.yaml").unlink()
         market_path = staging / "etf_market_daily.parquet"
-        market = pd.read_parquet(market_path)
+        # The v2 exporter stamps 15:00. Retain the original capture time
+        # and apply this lab's conservative 20:30 research-only policy.
+        market = pd.read_parquet(source / market_path.name)
         market, evidence = _reconstruct_market_known_at(market)
         market.to_parquet(market_path, index=False)
 
@@ -152,7 +169,6 @@ def _sha256(path: Path) -> str:
 
 
 def main() -> None:
-    import os
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
@@ -160,25 +176,17 @@ def main() -> None:
     parser.add_argument(
         "--engine",
         choices=["auto", "qdata", "legacy"],
-        default="auto",
+        default=None,
         help="PIT bundle engine (default: auto -> qdata when installed, else legacy)",
     )
     args = parser.parse_args()
-    mode = (args.engine or os.environ.get("ETF_LAB_DATA_ENGINE", "auto")).strip().lower()
-    use_qdata = mode == "qdata"
-    if mode == "auto":
-        try:
-            import qdata.export.etf_bundle  # noqa: F401
+    if __package__:
+        from .qdata_engine import resolve_engine
+    else:
+        from qdata_engine import resolve_engine
 
-            use_qdata = True
-        except ImportError:
-            use_qdata = False
-    if use_qdata:
-        from qdata.export.etf_bundle import build_historical_pit_bundle as qdata_build_hist
-
-        print(qdata_build_hist(args.source, args.output))
-        return
-    print(build_historical_pit_bundle(args.source, args.output))
+    use_qdata = resolve_engine(args.engine) == "qdata"
+    print(build_historical_pit_bundle(args.source, args.output, use_qdata=use_qdata))
 
 
 if __name__ == "__main__":
