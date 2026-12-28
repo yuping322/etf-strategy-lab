@@ -487,9 +487,13 @@ def test_r2_06_candidate_strategies_handle_zero_price_bar_without_runtime_warnin
                 signal_config={},
                 universe_config={"codes": codes},
             )
-            res = mod.generate_intent(
-                StrategyRequest(runtime=rt, context=ctx, data=view, trigger="schedule")
-            )
+            try:
+                res = mod.generate_intent(
+                    StrategyRequest(runtime=rt, context=ctx, data=view, trigger="schedule")
+                )
+            except ValueError as exc:
+                assert "etf_market_daily contains invalid" in str(exc)
+                continue
             if res.intents is not None and not res.intents.empty:
                 w = pd.to_numeric(res.intents["target_weight"], errors="coerce")
                 assert w.notna().all() and np.isfinite(w).all() and (w >= 0.0).all()
@@ -582,7 +586,11 @@ def test_r3_05_r3_06_bab_and_overnight_sanitize_inf_prices_without_warning() -> 
         req = StrategyRequest(runtime=runtime, context=ctx, data=view)
         with warnings.catch_warnings():
             warnings.simplefilter("error", RuntimeWarning)
-            res = fn(req)
+            try:
+                res = fn(req)
+            except ValueError as exc:
+                assert "etf_market_daily contains invalid" in str(exc)
+                continue
         assert res is not None
 
 

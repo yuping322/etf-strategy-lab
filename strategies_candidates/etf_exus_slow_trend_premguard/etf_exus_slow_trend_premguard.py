@@ -161,7 +161,10 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             raw_prices.columns
         ):
             rpx = raw_prices.copy()
-            rpx["trade_date"] = pd.to_datetime(rpx["trade_date"])
+            rpx["trade_date"] = parse_trade_dates(
+                rpx["trade_date"], normalize=True, errors="coerce"
+            )
+            rpx = rpx.dropna(subset=["trade_date"])
             rpx["close"] = pd.to_numeric(rpx["close"], errors="coerce")
             raw_close_wide = (
                 rpx.pivot_table(
