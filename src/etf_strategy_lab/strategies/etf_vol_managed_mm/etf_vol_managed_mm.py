@@ -69,7 +69,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         )
         if len(s) < min_median_sessions + 1 or (s <= 0).any():
             continue
-        r = s.pct_change().dropna()
+        r = s.pct_change(fill_method=None).dropna()
         vol_series = r.rolling(vol_window).std(ddof=1).dropna() * math.sqrt(243.0)
         if len(vol_series) < 5:
             continue

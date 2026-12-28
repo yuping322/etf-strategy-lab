@@ -152,7 +152,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         if dt_idx.dt.tz is not None:
             dt_idx = dt_idx.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
         s_px = pd.Series(closes, index=dt_idx.dt.normalize())
-        ret_map[code] = s_px.pct_change().dropna().tail(cov_window + 5)
+        ret_map[code] = s_px.pct_change(fill_method=None).dropna().tail(cov_window + 5)
 
         metrics_rows.append(
             {

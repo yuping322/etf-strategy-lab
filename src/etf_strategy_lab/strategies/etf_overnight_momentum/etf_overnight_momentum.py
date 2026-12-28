@@ -81,7 +81,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             continue
 
         r_on = np.log(o / c.shift(1)).dropna()
-        r_cc = c.pct_change().dropna()
+        r_cc = c.pct_change(fill_method=None).dropna()
         if len(r_on) < slow_window or len(r_cc) < vol_window:
             continue
         on_fast = float(r_on.tail(fast_window).sum())

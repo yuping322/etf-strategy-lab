@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-
 from etf_strategy_admission.strategy_api import (
     IntentBuildResult,
     StrategyRequest,

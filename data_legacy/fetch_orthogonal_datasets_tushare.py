@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import math
 import os
 import sys
@@ -26,6 +27,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import yaml
+
+logger = logging.getLogger(__name__)
 
 
 def _reject_json_constant(token: str) -> Any:
@@ -249,8 +252,8 @@ def fetch_etf_nav_premium(
                     px["close"] = pd.to_numeric(px["close"], errors="coerce")
                     for r in px[["trade_date", "close"]].dropna().itertuples(index=False):
                         price_map[(r.trade_date, code)] = float(r.close)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Skipping price enrichment for %s: %s", code, exc)
 
         nav["security_code"] = str(code)
         nav["trade_date"] = nav["nav_date"]
@@ -573,8 +576,8 @@ def fetch_macro_curve_fx_and_valuation(
                 .drop_duplicates("trade_date")
             )
             cn_df = cn_df[cn_df["trade_date"] <= pd.to_datetime(end_date, format="%Y%m%d")]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to fetch CN treasury yield series via akshare: %s", exc)
 
     macro = us_df.merge(fx_df, on="trade_date", how="outer").merge(
         shibor_df, on="trade_date", how="outer"

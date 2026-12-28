@@ -223,7 +223,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     skew_now = float(skew_series.loc[atm_iv_series.index[-1]])
 
     # Compute 20d realized vol of primary_underlying (or first risky equity ETF)
-    rets_wide = close_wide.pct_change()
+    rets_wide = close_wide.pct_change(fill_method=None)
     rv_code = (
         primary_underlying
         if primary_underlying in rets_wide.columns

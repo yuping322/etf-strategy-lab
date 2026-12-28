@@ -100,7 +100,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             .astype(float)
         )
         if len(s) >= cov_window + 1 and (s > 0).all():
-            ret_series[code] = s.pct_change().dropna()
+            ret_series[code] = s.pct_change(fill_method=None).dropna()
 
     if len(ret_series) < min_risky_assets:
         return make_target_portfolio(

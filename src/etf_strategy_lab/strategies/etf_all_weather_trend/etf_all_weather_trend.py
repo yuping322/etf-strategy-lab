@@ -245,7 +245,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         else:
             raise ValueError(f"Unsupported asset signal rule '{rule}' for {code}")
 
-        ret = df["close"].pct_change()
+        ret = df["close"].pct_change(fill_method=None)
         locked_vol, is_first_day = get_monthly_conservative_vol(
             ret, short_w=vol_short_w, long_w=vol_long_w
         )

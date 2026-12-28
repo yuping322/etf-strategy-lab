@@ -33,7 +33,9 @@ def _adj_close_series(mkt: pd.DataFrame, code: str) -> pd.Series:
     sub["trade_date"] = pd.to_datetime(sub["trade_date"])
     sub = sub.sort_values("trade_date", kind="mergesort")
     close = pd.to_numeric(sub["close"], errors="coerce")
-    if "adj_factor" in sub.columns:
+    # StrategyDataView.prices(price_mode="hfq") already applies adj_factor and adds
+    # raw_close; only multiply by adj_factor when caller supplied raw unadjusted prices.
+    if "adj_factor" in sub.columns and "raw_close" not in sub.columns:
         adj = pd.to_numeric(sub["adj_factor"], errors="coerce").fillna(1.0)
         s = (close * adj).astype(float)
     else:
@@ -78,7 +80,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             status="DATA_BLOCKED",
             reason_codes=("INDEX_MARKET_DATA_REQUIRED",),
         )
-    mkt_df = request.data.prices()
+    mkt_df = request.data.prices(price_mode="hfq")
     if mkt_df is None or mkt_df.empty:
         return make_target_portfolio(
             request,

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import math
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +22,8 @@ import numpy as np
 import pandas as pd
 
 from etf_strategy_lab.core_guards import atomic_write_text
+
+logger = logging.getLogger(__name__)
 
 
 def _reject_json_constant(token: str) -> object:
@@ -164,8 +167,8 @@ def _load_nav_series_from_state(combo_dir: Path) -> tuple[pd.Series, float | Non
                                 total_fees += fee_val
                                 total_notional += not_val
                         continue
-                except Exception:
-                    pass
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    logger.warning("Failed to read settlement ledger %s: %s", pnl_path, exc)
 
             # Legacy flat settlement_manifest fallback (explicit is-not-None check).
             dt_str = raw.get("settlement_date") or raw.get("trade_date")
@@ -206,8 +209,8 @@ def _load_nav_series_from_state(combo_dir: Path) -> tuple[pd.Series, float | Non
                         if fee_val is not None and not_val is not None:
                             total_fees += fee_val
                             total_notional += not_val
-            except Exception:
-                pass
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                logger.warning("Failed to read daily_pnl ledger %s: %s", pnl_path, exc)
 
     avg_cost_bps = (total_fees / total_notional * 1e4) if total_notional > 0 else None
     if not nav_points:

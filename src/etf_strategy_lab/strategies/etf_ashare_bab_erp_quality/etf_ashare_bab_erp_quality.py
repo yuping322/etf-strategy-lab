@@ -209,7 +209,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             reason_codes=("INSUFFICIENT_MARKET_HISTORY",),
         )
 
-    mkt_rets = mkt_series.pct_change().dropna().tail(lookback)
+    mkt_rets = mkt_series.pct_change(fill_method=None).dropna().tail(lookback)
     mkt_var = float(mkt_rets.var(ddof=1))
     if not math.isfinite(mkt_var) or mkt_var <= 1e-10:
         return make_target_portfolio(
@@ -239,7 +239,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         s = series_map[code]
         if len(s) < lookback + 1:
             continue
-        r_all = s.pct_change().dropna()
+        r_all = s.pct_change(fill_method=None).dropna()
         r_aligned = r_all.reindex(mkt_rets.index).dropna()
         if len(r_aligned) < min_overlap:
             continue

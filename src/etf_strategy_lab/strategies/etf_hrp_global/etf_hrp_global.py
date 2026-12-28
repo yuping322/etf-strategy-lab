@@ -138,7 +138,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         latest_dt = raw_latest.normalize()
         if int((as_of_ts - latest_dt).days) > max_stale_calendar_days:
             continue
-        rets = s.pct_change().dropna().tail(cov_window)
+        rets = s.pct_change(fill_method=None).dropna().tail(cov_window)
         rets_arr = rets.to_numpy(dtype=float)
         if len(rets_arr) < cov_window or not np.isfinite(rets_arr).all():
             continue

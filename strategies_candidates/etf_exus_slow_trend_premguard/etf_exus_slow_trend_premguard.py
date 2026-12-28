@@ -139,10 +139,26 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         )
 
     rets = close_wide.pct_change(fill_method=None)
+    raw_close_wide = close_wide
+    if use_prem_guard and candidate_codes:
+        raw_prices = request.data.history(candidate_codes, fields=["close"], price_mode="raw")
+        if not raw_prices.empty and {"trade_date", "security_code", "close"}.issubset(
+            raw_prices.columns
+        ):
+            rpx = raw_prices.copy()
+            rpx["trade_date"] = pd.to_datetime(rpx["trade_date"])
+            rpx["close"] = pd.to_numeric(rpx["close"], errors="coerce")
+            raw_close_wide = (
+                rpx.pivot_table(
+                    index="trade_date", columns="security_code", values="close", aggfunc="last"
+                )
+                .sort_index()
+                .replace([np.inf, -np.inf], np.nan)
+            )
     pit_premiums = (
         _resolve_pit_qdii_premiums(
             request,
-            close_wide,
+            raw_close_wide,
             exus_codes,
             dataset_name=nav_dataset_name,
             nav_lag_sessions=nav_lag_sessions,
