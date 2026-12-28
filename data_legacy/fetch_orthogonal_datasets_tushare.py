@@ -158,7 +158,8 @@ def fetch_etf_share_flow(
             df = client.query(
                 "fund_share", {"ts_code": code, "start_date": start_date, "end_date": end_date}
             )
-        except Exception:
+        except Exception as exc:
+            logger.warning("fund_share query failed for %s: %s", code, exc)
             continue
         if df.empty:
             continue
@@ -224,7 +225,8 @@ def fetch_etf_nav_premium(
             nav = client.query(
                 "fund_nav", {"ts_code": code, "start_date": start_date, "end_date": end_date}
             )
-        except Exception:
+        except Exception as exc:
+            logger.warning("fund_nav query failed for %s: %s", code, exc)
             continue
         if nav.empty:
             continue
@@ -345,7 +347,8 @@ def fetch_etf_option_iv_surface(
                 b["underlying_code"] = [_match_underlying_code(n, exch) for n in b["name"]]
                 b = b.dropna(subset=["underlying_code"])
                 basic_frames.append(b)
-        except Exception:
+        except Exception as exc:
+            logger.warning("opt_basic query failed for %s: %s", exch, exc)
             continue
     if not basic_frames:
         return pd.DataFrame(
@@ -384,7 +387,8 @@ def fetch_etf_option_iv_surface(
                 for r in px[["trade_date", "close"]].dropna().itertuples(index=False):
                     spot_map[(r.trade_date, ucode)] = float(r.close)
                     trade_dates_set.add(r.trade_date)
-        except Exception:
+        except Exception as exc:
+            logger.warning("underlying price fetch failed for %s: %s", ucode, exc)
             continue
 
     trade_dates = sorted(trade_dates_set)[-max_trade_dates:]
@@ -397,7 +401,8 @@ def fetch_etf_option_iv_surface(
                 od = client.query("opt_daily", {"exchange": exch, "trade_date": dt_str})
                 if not od.empty:
                     day_frames.append(od)
-            except Exception:
+            except Exception as exc:
+                logger.warning("opt_daily query failed for %s on %s: %s", exch, dt_str, exc)
                 continue
         if not day_frames:
             continue

@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from etf_strategy_admission.portfolio.enhancements import (
     compute_absorption_ratio_zscore,
@@ -99,8 +100,11 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             .dropna()
             .astype(float)
         )
+        s = s.replace([np.inf, -np.inf], np.nan).dropna()
         if len(s) >= cov_window + 1 and (s > 0).all():
-            ret_series[code] = s.pct_change(fill_method=None).dropna()
+            ret_series[code] = (
+                s.pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan).dropna()
+            )
 
     if len(ret_series) < min_risky_assets:
         return make_target_portfolio(

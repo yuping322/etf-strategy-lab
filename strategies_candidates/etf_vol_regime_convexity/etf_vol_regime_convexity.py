@@ -156,7 +156,15 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         p_now = float(px.iloc[-1])
         ma60 = float(px.tail(60).mean())
         ma120 = float(px.tail(120).mean())
-        va = float(px.pct_change(fill_method=None).dropna().tail(20).std() * math.sqrt(252.0))
+        px_pos = px.where(px > 0.0)
+        va = float(
+            px_pos.pct_change(fill_method=None)
+            .replace([float("inf"), float("-inf")], float("nan"))
+            .dropna()
+            .tail(20)
+            .std()
+            * math.sqrt(252.0)
+        )
         if not all(math.isfinite(x) and x > 0 for x in (p_now, ma60, ma120)) or not math.isfinite(
             va
         ):

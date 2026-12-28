@@ -71,7 +71,8 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             reason_codes=("INSUFFICIENT_PRICE_HISTORY",),
         )
 
-    rets = close_wide.pct_change(fill_method=None)
+    close_wide = close_wide.where(close_wide > 0.0)
+    rets = close_wide.pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan)
 
     # Market trend gate: CSI300 > MA(market_ma_window)
     gate_open = True

@@ -14,6 +14,13 @@ from etf_strategy_admission.strategy_api import (
 )
 
 
+def _normalize_date_series(values: pd.Series) -> pd.Series:
+    dt = pd.to_datetime(values, errors="coerce")
+    if isinstance(dt.dtype, pd.DatetimeTZDtype):
+        dt = dt.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+    return dt.dt.normalize()
+
+
 def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     """Select relatively discounted QDII ETFs in confirmed uptrends using T-2 lagged NAV."""
     signal = request.runtime.signal_config
@@ -84,7 +91,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
 
     nav_clean = nav_df.copy()
     nav_clean["security_code"] = nav_clean["security_code"].astype(str)
-    nav_clean["trade_date"] = pd.to_datetime(nav_clean["trade_date"])
+    nav_clean["trade_date"] = _normalize_date_series(nav_clean["trade_date"])
 
     for code in codes:
         if code in defensive_set:
@@ -104,7 +111,7 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         if len(px_raw) < min_bars or len(px_hfq) < min_bars:
             continue
         px_raw = px_raw.copy()
-        px_raw["trade_date"] = pd.to_datetime(px_raw["trade_date"])
+        px_raw["trade_date"] = _normalize_date_series(px_raw["trade_date"])
 
         nav_sub = (
             nav_clean.loc[nav_clean["security_code"].eq(code), ["trade_date", nav_field]]

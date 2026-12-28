@@ -71,17 +71,17 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         if "close" not in sub.columns:
             continue
         c = pd.to_numeric(sub["close"], errors="coerce").dropna()
-        if len(c) < min_len or (c <= 0).any():
+        if len(c) < min_len or (c <= 0).any() or not np.isfinite(c.to_numpy(dtype=float)).all():
             continue
         if "open" in sub.columns:
             o = pd.to_numeric(sub["open"], errors="coerce").reindex(c.index).combine_first(c)
         else:
             o = c.copy()
-        if (o <= 0).any():
+        if (o <= 0).any() or not np.isfinite(o.to_numpy(dtype=float)).all():
             continue
 
-        r_on = np.log(o / c.shift(1)).dropna()
-        r_cc = c.pct_change(fill_method=None).dropna()
+        r_on = np.log(o / c.shift(1)).replace([np.inf, -np.inf], np.nan).dropna()
+        r_cc = c.pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan).dropna()
         if len(r_on) < slow_window or len(r_cc) < vol_window:
             continue
         on_fast = float(r_on.tail(fast_window).sum())

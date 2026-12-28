@@ -65,7 +65,8 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             reason_codes=("INSUFFICIENT_PRICE_HISTORY",),
         )
 
-    rets = close_wide.pct_change(fill_method=None)
+    close_wide = close_wide.where(close_wide > 0.0)
+    rets = close_wide.pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan)
     risky_codes = [c for c in meta_by_code if c != cash_code and c in close_wide.columns]
 
     raw_weights: dict[str, float] = {}
@@ -109,6 +110,8 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             realized_vol = float(
                 np.std(port_ret.to_numpy(dtype=float) @ w_vec, ddof=1) * np.sqrt(243.0)
             )
+            if not np.isfinite(realized_vol):
+                realized_vol = target_vol
         else:
             realized_vol = target_vol
         # Also scale by average positive signal strength so weak trends hold more cash

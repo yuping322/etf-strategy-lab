@@ -19,6 +19,13 @@ from etf_strategy_admission.strategy_api import (
 )
 
 
+def _normalize_date_series(values: pd.Series) -> pd.Series:
+    dt = pd.to_datetime(values, errors="coerce")
+    if isinstance(dt.dtype, pd.DatetimeTZDtype):
+        dt = dt.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+    return dt.dt.normalize()
+
+
 def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     """Gate monthly ETF momentum rotation with a lagged USD/CNY trend-reversal z-score."""
     signal = request.runtime.signal_config
@@ -60,10 +67,13 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             reason_codes=("MACRO_FX_USDCNY_UNAVAILABLE",),
         )
 
-    as_of_ts = pd.Timestamp(request.context.as_of_date).normalize()
+    as_of_ts = pd.Timestamp(request.context.as_of_date)
+    if as_of_ts.tzinfo is not None:
+        as_of_ts = as_of_ts.tz_convert("Asia/Shanghai").tz_localize(None)
+    as_of_ts = as_of_ts.normalize()
     fdf = fx_df.copy()
-    fdf["trade_date"] = pd.to_datetime(fdf["trade_date"])
-    fdf = fdf.loc[fdf["trade_date"].dt.normalize() <= as_of_ts]
+    fdf["trade_date"] = _normalize_date_series(fdf["trade_date"])
+    fdf = fdf.loc[fdf["trade_date"].notna() & (fdf["trade_date"] <= as_of_ts)]
     fdf = fdf.sort_values("trade_date").drop_duplicates(subset=["trade_date"], keep="last")
     fdf["usdcny"] = (
         pd.to_numeric(fdf["usdcny"], errors="coerce").replace([np.inf, -np.inf], np.nan)

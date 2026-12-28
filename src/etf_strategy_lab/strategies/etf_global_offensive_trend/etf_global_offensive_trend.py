@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 from typing import Any
 
@@ -12,6 +13,8 @@ from etf_strategy_admission.strategy_api import (
     StrategyRequest,
     make_target_portfolio,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _coerce_bool(value: object) -> bool:
@@ -43,27 +46,41 @@ def _latest_qdii_premium(
     as_of: pd.Timestamp,
     max_stale_days: int = 10,
 ) -> float | None:
-    """Return latest PIT (close / ref_nav - 1.0) for ``code`` if fresh and valid."""
+    """Return latest PIT (close / ref_nav - 1.0) for ``code`` if fresh and valid.
+
+    Intraday ``iopv`` is known at T close (``delta_days >= 0``), whereas official QDII
+    ``nav`` / ``unit_nav`` is published after overseas settlement so only prior-day or
+    earlier observations (``delta_days >= 1``) are eligible without look-ahead.
+    """
     if nav_df is None or nav_df.empty or close_val <= 0 or not math.isfinite(close_val):
         return None
     sub = nav_df.loc[nav_df["security_code"].astype(str).eq(code)]
     if sub.empty:
         return None
-    sub = sub.sort_values("trade_date")
-    last = sub.iloc[-1]
-    last_dt = _to_naive_timestamp(last["trade_date"])
     as_of_naive = _to_naive_timestamp(as_of)
-    if last_dt is None or as_of_naive is None:
+    if as_of_naive is None:
         return None
-    delta_days = (as_of_naive - last_dt).days
-    if delta_days < 0 or delta_days > max_stale_days:
-        return None
-    iopv = float(last["iopv"]) if "iopv" in sub.columns and pd.notna(last["iopv"]) else float("nan")
-    nav = float(last["nav"]) if "nav" in sub.columns and pd.notna(last["nav"]) else float("nan")
-    ref = iopv if (math.isfinite(iopv) and iopv > 0) else nav
-    if not math.isfinite(ref) or ref <= 0:
-        return None
-    return float(close_val / ref - 1.0)
+    sub = sub.sort_values("trade_date")
+    has_iopv = "iopv" in sub.columns
+    nav_col = "nav" if "nav" in sub.columns else ("unit_nav" if "unit_nav" in sub.columns else None)
+    for idx in range(len(sub) - 1, -1, -1):
+        row = sub.iloc[idx]
+        row_dt = _to_naive_timestamp(row["trade_date"])
+        if row_dt is None:
+            continue
+        delta_days = (as_of_naive - row_dt).days
+        if delta_days < 0:
+            continue
+        if delta_days > max_stale_days:
+            break
+        iopv = float(row["iopv"]) if has_iopv and pd.notna(row["iopv"]) else float("nan")
+        if math.isfinite(iopv) and iopv > 0:
+            return float(close_val / iopv - 1.0)
+        if nav_col is not None and pd.notna(row[nav_col]):
+            nav = float(row[nav_col])
+            if math.isfinite(nav) and nav > 0 and delta_days >= 1:
+                return float(close_val / nav - 1.0)
+    return None
 
 
 def _has_valid_price(prices: pd.DataFrame, code: str) -> bool:
@@ -145,7 +162,10 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     if max_premium_rate is not None:
         try:
             nav_df = request.data.dataset("etf_nav_iopv")
-        except Exception:
+        except KeyError:
+            nav_df = None
+        except Exception as exc:
+            logger.warning("Unexpected error loading etf_nav_iopv dataset: %s", exc)
             nav_df = None
         if nav_df is not None and not nav_df.empty:
             raw_px = request.data.history(fetch_codes, fields=["close"], price_mode="raw")

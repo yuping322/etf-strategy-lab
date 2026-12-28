@@ -306,3 +306,364 @@ def test_esl_ast_guards_pct_change_strict_json_and_no_silent_except_pass() -> No
     assert not pct_violations, f"pct_change() missing fill_method=None: {pct_violations}"
     assert not json_violations, f"json.dump/dumps missing allow_nan=False: {json_violations}"
     assert not except_violations, f"Silent except Exception: pass found: {except_violations}"
+
+
+# ==============================================================================
+# Round 2 Red-Team Regression Tests (R2-05 ~ R2-07)
+# ==============================================================================
+
+
+def test_r2_05_global_offensive_trend_blocks_same_day_qdii_nav_lookahead() -> None:
+    """R2-05: _latest_qdii_premium blocks same-day official nav look-ahead."""
+    from etf_strategy_lab.strategies.etf_global_offensive_trend.etf_global_offensive_trend import (
+        _latest_qdii_premium,
+    )
+
+    as_of = pd.Timestamp("2025-03-10")
+    # Case 1: Only same-day official nav (iopv NaN) -> fall back to T-1 nav
+    nav_df = pd.DataFrame(
+        [
+            {
+                "trade_date": "2025-03-07",
+                "security_code": "513100.SH",
+                "nav": 1.00,
+                "iopv": float("nan"),
+            },
+            {
+                "trade_date": "2025-03-10",
+                "security_code": "513100.SH",
+                "nav": 1.50,
+                "iopv": float("nan"),
+            },
+        ]
+    )
+    prem = _latest_qdii_premium(nav_df, "513100.SH", close_val=1.10, as_of=as_of)
+    assert prem is not None
+    # Must use 2025-03-07 nav=1.00 => 1.10/1.00 - 1 = +0.10, NOT 2025-03-10 nav=1.50
+    assert abs(prem - 0.10) < 1e-9
+
+    # Case 2: Same-day valid iopv IS known at T close -> allowed
+    nav_df_iopv = pd.DataFrame(
+        [
+            {"trade_date": "2025-03-07", "security_code": "513100.SH", "nav": 1.00, "iopv": 1.00},
+            {"trade_date": "2025-03-10", "security_code": "513100.SH", "nav": 1.50, "iopv": 1.05},
+        ]
+    )
+    prem_iopv = _latest_qdii_premium(nav_df_iopv, "513100.SH", close_val=1.10, as_of=as_of)
+    assert prem_iopv is not None
+    assert abs(prem_iopv - (1.10 / 1.05 - 1.0)) < 1e-9
+
+    # Case 3: Trailing NaN row on as_of must not blind the guard; unit_nav column supported
+    nav_df_nan_tail = pd.DataFrame(
+        [
+            {"trade_date": "2025-03-07", "security_code": "513100.SH", "unit_nav": 1.00},
+            {"trade_date": "2025-03-10", "security_code": "513100.SH", "unit_nav": float("nan")},
+        ]
+    )
+    prem_unit = _latest_qdii_premium(nav_df_nan_tail, "513100.SH", close_val=1.08, as_of=as_of)
+    assert prem_unit is not None
+    assert abs(prem_unit - 0.08) < 1e-9
+
+    # Case 4: Single-row same-day official nav with NaN iopv must fail closed (return None)
+    nav_df_same_day_only = pd.DataFrame(
+        [
+            {
+                "trade_date": "2025-03-10",
+                "security_code": "513100.SH",
+                "nav": 1.50,
+                "iopv": float("nan"),
+            }
+        ]
+    )
+    assert (
+        _latest_qdii_premium(nav_df_same_day_only, "513100.SH", close_val=1.10, as_of=as_of)
+        is None
+    )
+
+
+def test_r2_06_candidate_strategies_handle_zero_price_bar_without_runtime_warning() -> None:
+    """R2-06: Candidate strategies sanitize close<=0 without RuntimeWarning."""
+    import importlib
+    import warnings
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from etf_strategy_admission.data.views import StrategyDataView
+    from etf_strategy_admission.models import DecisionContext
+    from etf_strategy_admission.runtime_spec import RuntimeSpec
+    from etf_strategy_admission.strategy_api import StrategyRequest
+
+    dates = pd.bdate_range("2024-01-02", periods=260)
+    codes = [
+        "518880.SH",
+        "159985.SZ",
+        "159980.SZ",
+        "513520.SH",
+        "513030.SH",
+        "510300.SH",
+        "510880.SH",
+        "511010.SH",
+        "511880.SH",
+    ]
+    rng = np.random.default_rng(7)
+    rows = []
+    for idx, code in enumerate(codes):
+        px = 1.0 + 0.1 * idx
+        for di, dt in enumerate(dates):
+            px = max(0.3, px * (1.0 + rng.normal(0.001, 0.01)))
+            c = 0.0 if (idx == 1 and di == len(dates) - 5) else px
+            rows.append(
+                {
+                    "trade_date": pd.Timestamp(dt),
+                    "security_code": code,
+                    "open": c,
+                    "high": c,
+                    "low": c,
+                    "close": c,
+                    "volume": 1e6,
+                    "amount": 1e7,
+                    "adj_factor": 1.0,
+                }
+            )
+    prices = pd.DataFrame(rows)
+    instruments = pd.DataFrame(
+        [
+            {
+                "security_code": c,
+                "name": f"ETF_{i}",
+                "sleeve": "commodity" if i < 3 else "equity",
+                "asset_class": "commodity" if i < 3 else "equity",
+                "tracking_index_id": f"IDX_{i}",
+                "clone_group_id": f"GRP_{i}",
+                "cross_border": False,
+                "cash_equivalent": c == "511880.SH",
+                "listing_date": pd.Timestamp("2015-01-01"),
+                "delisting_date": pd.NaT,
+            }
+            for i, c in enumerate(codes)
+        ]
+    )
+    as_of = pd.Timestamp(dates[-1])
+    tz = ZoneInfo("Asia/Shanghai")
+    ctx = DecisionContext(
+        run_id="r2_06",
+        as_of_date=as_of.date(),
+        known_cutoff=datetime(as_of.year, as_of.month, as_of.day, 16, 0, tzinfo=tz),
+        decision_at=datetime(as_of.year, as_of.month, as_of.day, 16, 0, tzinfo=tz),
+        effective_from=(as_of + pd.Timedelta(days=1)).date(),
+        mode="research",
+        data_snapshot_id="r2_06_snap",
+        calendar_id="SSE",
+    )
+    view = StrategyDataView(prices, instruments, as_of, pd.Timestamp(ctx.known_cutoff))
+    candidates = [
+        "etf_comm_futures_oi_trend",
+        "etf_exus_slow_trend_premguard",
+        "etf_pure_commodity_futures_vt",
+        "etf_sector_ir_ensemble_vt",
+        "etf_tsmom_ewma_multi_horizon",
+        "etf_vol_regime_convexity",
+    ]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        for sid in candidates:
+            mod = importlib.import_module(f"strategies_candidates.{sid}.{sid}")
+            rt = RuntimeSpec(
+                strategy_id=sid,
+                strategy_version="v1",
+                card_sha256="0" * 64,
+                family="trend",
+                role="Diversifier",
+                allocation=1.0,
+                profile_id="default",
+                primary_execution_model="next_open",
+                allowed_execution_models=("next_open",),
+                max_portfolio_weight=1.0,
+                max_single_etf_weight=1.0,
+                max_sleeve_weight=1.0,
+                max_underlying_weight=1.0,
+                risk_budget_hash="0" * 64,
+                mode="research",
+                signal_config={},
+                universe_config={"codes": codes},
+            )
+            res = mod.generate_intent(
+                StrategyRequest(runtime=rt, context=ctx, data=view, trigger="schedule")
+            )
+            if res.intents is not None and not res.intents.empty:
+                w = pd.to_numeric(res.intents["target_weight"], errors="coerce")
+                assert w.notna().all() and np.isfinite(w).all() and (w >= 0.0).all()
+
+
+def test_r3_05_r3_06_bab_and_overnight_sanitize_inf_prices_without_warning() -> None:
+    """R3-05 & R3-06: +inf close/open must not trigger RuntimeWarning in BAB or overnight mom."""
+    import warnings
+
+    from etf_strategy_lab.strategies.etf_absorption_hrp.etf_absorption_hrp import (
+        generate_intent as gen_ar_hrp,
+    )
+    from etf_strategy_lab.strategies.etf_ashare_bab_erp_quality.etf_ashare_bab_erp_quality import (
+        generate_intent as gen_bab,
+    )
+    from etf_strategy_lab.strategies.etf_epo_lowcorr.etf_epo_lowcorr import (
+        generate_intent as gen_epo,
+    )
+    from etf_strategy_lab.strategies.etf_overnight_momentum.etf_overnight_momentum import (
+        generate_intent as gen_on,
+    )
+
+    dates = pd.bdate_range("2023-01-03", periods=280)
+    codes = ["510300.SH", "510500.SH", "510880.SH", "511010.SH", "511880.SH", "159915.SZ"]
+    rng = np.random.default_rng(11)
+    rows = []
+    for code in codes:
+        c = 2.0 * np.exp(np.cumsum(rng.normal(0.0002, 0.01, len(dates))))
+        o = c * 0.999
+        c[-8] = np.inf
+        c[-3] = np.nan
+        for i in range(len(dates)):
+            rows.append(
+                {
+                    "trade_date": dates[i],
+                    "security_code": code,
+                    "open": o[i],
+                    "high": c[i],
+                    "low": c[i],
+                    "close": c[i],
+                    "volume": 1e6,
+                    "amount": 2e6,
+                    "adj_factor": 1.0,
+                }
+            )
+    prices = pd.DataFrame(rows)
+    inst = pd.DataFrame(
+        {
+            "security_code": codes,
+            "listing_date": pd.Timestamp("2020-01-01"),
+            "asset_class": ["bond" if c.startswith("511") else "equity" for c in codes],
+            "sleeve": ["defensive" if c.startswith("511") else "equity" for c in codes],
+            "tracking_index_id": [f"I{i}" for i in range(len(codes))],
+            "clone_group_id": [f"G{i}" for i in range(len(codes))],
+            "settlement_cycle": ["T+1"] * len(codes),
+        }
+    )
+    as_of_ts = pd.Timestamp(dates[-1])
+    ctx = _make_ctx(as_of_ts, "r3_inf_test")
+    view = StrategyDataView(
+        _price_frame=prices,
+        _instrument_frame=inst,
+        as_of=as_of_ts,
+        known_cutoff=as_of_ts + pd.Timedelta(hours=15),
+    )
+    for fn, sid in (
+        (gen_bab, "etf_ashare_bab_erp_quality"),
+        (gen_on, "etf_overnight_momentum"),
+        (gen_ar_hrp, "etf_absorption_hrp"),
+        (gen_epo, "etf_epo_lowcorr"),
+    ):
+        runtime = SimpleNamespace(
+            strategy_id=sid,
+            strategy_version="1.0.0",
+            profile_id="test",
+            runtime_spec_hash="h",
+            parameters={},
+            universe_id="u",
+            signal_config={},
+            allocation_config={},
+            risk_config={},
+            rebalance_config={},
+            execution_config={},
+            universe_config={},
+            max_single_etf_weight=1.0,
+            max_gross_exposure=1.0,
+            min_cash_weight=0.0,
+            max_positions=10,
+        )
+        req = StrategyRequest(runtime=runtime, context=ctx, data=view)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            res = fn(req)
+        assert res is not None
+
+
+def test_r3_07_usd_and_qdii_handle_tz_aware_dates() -> None:
+    """R3-07: tz-aware trade_date in FX/NAV datasets must not crash PIT filtering or merge."""
+    from etf_strategy_lab.strategies.etf_qdii_premium_guard.etf_qdii_premium_guard import (
+        generate_intent as gen_qdii,
+    )
+    from etf_strategy_lab.strategies.etf_usd_trend_gated.etf_usd_trend_gated import (
+        generate_intent as gen_usd,
+    )
+
+    dates_naive = pd.bdate_range("2023-01-03", periods=280)
+    dates_tz = dates_naive.tz_localize("Asia/Shanghai")
+    codes = ["513100.SH", "513500.SH", "511010.SH", "511880.SH"]
+    rng = np.random.default_rng(13)
+    p_rows, n_rows = [], []
+    for code in codes:
+        c = 2.0 * np.exp(np.cumsum(rng.normal(0.0004, 0.01, len(dates_naive))))
+        for i in range(len(dates_naive)):
+            p_rows.append(
+                {
+                    "trade_date": dates_naive[i],
+                    "security_code": code,
+                    "open": c[i],
+                    "high": c[i],
+                    "low": c[i],
+                    "close": c[i],
+                    "volume": 1e6,
+                    "amount": 2e6,
+                    "adj_factor": 1.0,
+                }
+            )
+            n_rows.append(
+                {
+                    "trade_date": dates_tz[i],
+                    "security_code": code,
+                    "nav": c[i] * 0.99,
+                    "iopv": c[i] * 0.995,
+                }
+            )
+    fx_df = pd.DataFrame({"trade_date": dates_tz, "usdcny": np.linspace(7.2, 7.0, len(dates_tz))})
+    inst = pd.DataFrame(
+        {
+            "security_code": codes,
+            "listing_date": pd.Timestamp("2020-01-01"),
+            "asset_class": ["bond" if c.startswith("511") else "equity" for c in codes],
+            "sleeve": ["defensive" if c.startswith("511") else "qdii" for c in codes],
+            "tracking_index_id": [f"I{i}" for i in range(len(codes))],
+            "clone_group_id": [f"G{i}" for i in range(len(codes))],
+            "settlement_cycle": ["T+0"] * len(codes),
+        }
+    )
+    as_of_ts = pd.Timestamp(dates_naive[-1])
+    ctx = _make_ctx(as_of_ts, "r3_tz_test")
+    view = StrategyDataView(
+        _price_frame=pd.DataFrame(p_rows),
+        _instrument_frame=inst,
+        as_of=as_of_ts,
+        known_cutoff=as_of_ts + pd.Timedelta(hours=15),
+        _dataset_frames={"macro_fx_usdcny": fx_df, "etf_nav_iopv": pd.DataFrame(n_rows)},
+    )
+    for fn, sid in ((gen_usd, "etf_usd_trend_gated"), (gen_qdii, "etf_qdii_premium_guard")):
+        runtime = SimpleNamespace(
+            strategy_id=sid,
+            strategy_version="1.0.0",
+            profile_id="test",
+            runtime_spec_hash="h",
+            parameters={},
+            universe_id="u",
+            signal_config={},
+            allocation_config={},
+            risk_config={},
+            rebalance_config={},
+            execution_config={},
+            universe_config={},
+            max_single_etf_weight=1.0,
+            max_gross_exposure=1.0,
+            min_cash_weight=0.0,
+            max_positions=10,
+        )
+        req = StrategyRequest(runtime=runtime, context=ctx, data=view)
+        res = fn(req)
+        assert res is not None

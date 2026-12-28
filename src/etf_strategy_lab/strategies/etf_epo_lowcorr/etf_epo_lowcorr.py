@@ -36,7 +36,11 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         )
     ranked = candidates.nlargest(top_n, "score_raw").copy()
     codes = ranked["security_code"].tolist()
-    returns = pd.concat({code: histories[code] for code in codes}, axis=1).dropna()
+    returns = (
+        pd.concat({code: histories[code] for code in codes}, axis=1)
+        .replace([np.inf, -np.inf], np.nan)
+        .dropna()
+    )
     if returns.empty:
         return make_target_portfolio(
             request,
@@ -382,11 +386,18 @@ def get_rank(
             .sort_values("trade_date")
             .tail(lookback)
         )
-        values = hist["close"].dropna()
+        close_s = pd.to_numeric(hist.set_index("trade_date")["close"], errors="coerce").replace(
+            [np.inf, -np.inf], np.nan
+        )
+        close_s = close_s.where(close_s > 0.0)
+        values = close_s.dropna()
         if len(values) < lookback or float(values.iloc[0]) <= 0:
             continue
+        score_raw = float(values.iloc[-1] / values.iloc[0] - 1.0)
+        if not np.isfinite(score_raw):
+            continue
         histories[code] = (
-            hist.set_index("trade_date")["close"].pct_change(fill_method=None).dropna()
+            close_s.pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan).dropna()
         )
         rows.append(
             {
@@ -394,7 +405,7 @@ def get_rank(
                 "sleeve": meta["sleeve"],
                 "tracking_index_id": meta["tracking_index_id"],
                 "clone_group_id": meta["clone_group_id"],
-                "score_raw": float(values.iloc[-1] / values.iloc[0] - 1.0),
+                "score_raw": score_raw,
             }
         )
     return pd.DataFrame(rows), histories

@@ -70,7 +70,8 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             reason_codes=("INSUFFICIENT_PRICE_HISTORY",),
         )
 
-    rets = close_wide.pct_change(fill_method=None)
+    close_wide = close_wide.where(close_wide > 0.0)
+    rets = close_wide.pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan)
 
     # Optional #39a macro strong-USD / US-CN yield-spread widening guard (strictly lagged)
     macro_mult = 1.0
@@ -121,7 +122,10 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
         trend_score = float(np.mean(votes))
         scores[code] = trend_score
         if trend_score > 0.0:
-            ann_vol = max(float(s_ret.std(ddof=1) * np.sqrt(243.0)), vol_floor)
+            raw_ann_vol = float(s_ret.std(ddof=1) * np.sqrt(243.0))
+            if not np.isfinite(raw_ann_vol):
+                continue
+            ann_vol = max(raw_ann_vol, vol_floor)
             raw_weights[code] = trend_score / ann_vol
 
     final_weights: dict[str, float] = {}
@@ -135,6 +139,8 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             realized_vol = float(
                 np.std(port_ret.to_numpy(dtype=float) @ w_vec, ddof=1) * np.sqrt(243.0)
             )
+            if not np.isfinite(realized_vol):
+                realized_vol = target_vol
         else:
             realized_vol = target_vol
         avg_vote = float(np.mean([scores[c] for c in sel_cols]))
