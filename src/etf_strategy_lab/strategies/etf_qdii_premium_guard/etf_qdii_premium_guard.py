@@ -123,7 +123,6 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
             continue
 
         merged = px_raw[["trade_date", "close"]].merge(nav_sub, on="trade_date", how="left")
-        merged[nav_field] = merged[nav_field].astype(float)
         # Strict PIT NAV lag for cross-border QDII publication delay (raw close vs raw unit NAV)
         lagged_nav = pd.to_numeric(merged[nav_field], errors="coerce").shift(nav_lag)
         lagged_close = pd.to_numeric(merged["close"], errors="coerce").shift(nav_lag)

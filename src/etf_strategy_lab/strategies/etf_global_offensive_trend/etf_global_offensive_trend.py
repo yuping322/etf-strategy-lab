@@ -31,12 +31,14 @@ def _coerce_bool(value: object) -> bool:
 
 
 def _to_naive_timestamp(val: object) -> pd.Timestamp | None:
-    """Normalize any timestamp-like value to tz-naive Timestamp for safe day diffs."""
+    """Normalize any timestamp-like value to tz-naive Asia/Shanghai midnight."""
     ts = pd.to_datetime(val, errors="coerce")
     if pd.isna(ts):
         return None
     ts_obj = pd.Timestamp(ts)
-    return ts_obj.tz_localize(None) if ts_obj.tzinfo is not None else ts_obj
+    if ts_obj.tzinfo is not None:
+        ts_obj = ts_obj.tz_convert("Asia/Shanghai").tz_localize(None)
+    return ts_obj.normalize()
 
 
 def _latest_qdii_premium(
@@ -54,20 +56,19 @@ def _latest_qdii_premium(
     """
     if nav_df is None or nav_df.empty or close_val <= 0 or not math.isfinite(close_val):
         return None
-    sub = nav_df.loc[nav_df["security_code"].astype(str).eq(code)]
+    sub = nav_df.loc[nav_df["security_code"].astype(str).eq(code)].copy()
     if sub.empty:
         return None
     as_of_naive = _to_naive_timestamp(as_of)
     if as_of_naive is None:
         return None
-    sub = sub.sort_values("trade_date")
+    sub["_norm_dt"] = sub["trade_date"].map(_to_naive_timestamp)
+    sub = sub.loc[sub["_norm_dt"].notna()].sort_values("_norm_dt", kind="mergesort")
     has_iopv = "iopv" in sub.columns
     nav_col = "nav" if "nav" in sub.columns else ("unit_nav" if "unit_nav" in sub.columns else None)
     for idx in range(len(sub) - 1, -1, -1):
         row = sub.iloc[idx]
-        row_dt = _to_naive_timestamp(row["trade_date"])
-        if row_dt is None:
-            continue
+        row_dt = row["_norm_dt"]
         delta_days = (as_of_naive - row_dt).days
         if delta_days < 0:
             continue

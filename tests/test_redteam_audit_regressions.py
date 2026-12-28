@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
+import pytest
 from etf_strategy_admission.data.views import StrategyDataView
 from etf_strategy_admission.models import DecisionContext
 from etf_strategy_admission.strategy_api import StrategyRequest
@@ -684,3 +685,107 @@ def test_r3_07_usd_and_qdii_handle_tz_aware_dates() -> None:
         req = StrategyRequest(runtime=runtime, context=ctx, data=view)
         res = fn(req)
         assert res is not None
+
+
+def test_r4_qdii_premium_shanghai_midnight_and_mixed_sort() -> None:
+    """_latest_qdii_premium normalizes via Asia/Shanghai midnight and rejects same-day NAV."""
+    from etf_strategy_lab.strategies.etf_global_offensive_trend.etf_global_offensive_trend import (
+        _latest_qdii_premium,
+    )
+
+    nav_df = pd.DataFrame(
+        [
+            # UTC 2026-01-05 16:30 == Asia/Shanghai 2026-01-06 00:30 (same day as as_of -> no NAV)
+            {
+                "trade_date": pd.Timestamp("2026-01-05 16:30:00+00:00"),
+                "security_code": "513100.SH",
+                "nav": 9.99,
+                "iopv": float("nan"),
+            },
+            # Asia/Shanghai 2026-01-05 15:00 (prior calendar day -> eligible, delta_days == 1)
+            {
+                "trade_date": pd.Timestamp("2026-01-05 15:00:00+08:00"),
+                "security_code": "513100.SH",
+                "nav": 2.00,
+                "iopv": float("nan"),
+            },
+        ]
+    )
+    prem = _latest_qdii_premium(nav_df, "513100.SH", 2.10, pd.Timestamp("2026-01-06"))
+    assert prem == pytest.approx(0.05)
+
+
+def test_r4_qdii_premium_guard_handles_non_numeric_nav_strings() -> None:
+    """etf_qdii_premium_guard must coerce bad NAV strings safely instead of raising ValueError."""
+    from etf_strategy_lab.strategies.etf_qdii_premium_guard.etf_qdii_premium_guard import (
+        generate_intent as gen_qdii,
+    )
+
+    dates = pd.bdate_range("2025-01-02", periods=90)
+    codes = ["513100.SH", "511010.SH"]
+    p_rows, n_rows = [], []
+    for code in codes:
+        for i, dt in enumerate(dates):
+            px = 2.0 + 0.005 * i
+            p_rows.append(
+                {
+                    "trade_date": dt,
+                    "security_code": code,
+                    "open": px,
+                    "high": px,
+                    "low": px,
+                    "close": px,
+                    "volume": 1e6,
+                    "amount": 2e6,
+                    "adj_factor": 1.0,
+                }
+            )
+            n_rows.append(
+                {
+                    "trade_date": dt,
+                    "security_code": code,
+                    "nav": "bad" if i == 10 else str(round(px * 0.99, 4)),
+                    "iopv": px * 0.995,
+                }
+            )
+    inst = pd.DataFrame(
+        {
+            "security_code": codes,
+            "listing_date": pd.Timestamp("2020-01-01"),
+            "asset_class": ["equity", "bond"],
+            "sleeve": ["qdii", "defensive"],
+            "tracking_index_id": ["I0", "I1"],
+            "clone_group_id": ["G0", "G1"],
+            "settlement_cycle": ["T+0", "T+0"],
+        }
+    )
+    as_of_ts = pd.Timestamp(dates[-1])
+    ctx = _make_ctx(as_of_ts, "r4_bad_nav")
+    view = StrategyDataView(
+        _price_frame=pd.DataFrame(p_rows),
+        _instrument_frame=inst,
+        as_of=as_of_ts,
+        known_cutoff=as_of_ts + pd.Timedelta(hours=15),
+        _dataset_frames={"etf_nav_iopv": pd.DataFrame(n_rows)},
+    )
+    runtime = SimpleNamespace(
+        strategy_id="etf_qdii_premium_guard",
+        strategy_version="1.0.0",
+        profile_id="test",
+        runtime_spec_hash="h",
+        parameters={},
+        universe_id="u",
+        signal_config={},
+        allocation_config={},
+        risk_config={},
+        rebalance_config={},
+        execution_config={},
+        universe_config={},
+        max_single_etf_weight=1.0,
+        max_gross_exposure=1.0,
+        min_cash_weight=0.0,
+        max_positions=10,
+    )
+    res = gen_qdii(StrategyRequest(runtime=runtime, context=ctx, data=view))
+    assert res is not None
+
