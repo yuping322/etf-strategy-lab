@@ -321,11 +321,15 @@ def apply_qdii_premium_guard_filter(
             continue
         prem = pit_premium_rates.get(code)
         prev_w = max(0.0, curr.get(code, 0.0))
+        prem_f = (
+            float(prem)
+            if prem is not None and not isinstance(prem, bool)
+            else float("nan")
+        )
         if (
-            prem is not None
-            and not isinstance(prem, bool)
-            and math.isfinite(float(prem))
-            and float(prem) > prem_cap
+            (cash_code is None or code != cash_code)
+            and not math.isnan(prem_f)
+            and prem_f > prem_cap
             and w > prev_w + 1e-12
         ):
             blocked_codes.append(code)

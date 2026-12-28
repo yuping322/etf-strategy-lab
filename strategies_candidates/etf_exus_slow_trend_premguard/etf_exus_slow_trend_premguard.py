@@ -157,22 +157,11 @@ def generate_intent(request: StrategyRequest) -> IntentBuildResult:
     raw_close_wide = close_wide
     if use_prem_guard and candidate_codes:
         raw_prices = request.data.history(candidate_codes, fields=["close"], price_mode="raw")
-        if not raw_prices.empty and {"trade_date", "security_code", "close"}.issubset(
-            raw_prices.columns
-        ):
-            rpx = raw_prices.copy()
-            rpx["trade_date"] = parse_trade_dates(
-                rpx["trade_date"], normalize=True, errors="coerce"
-            )
-            rpx = rpx.dropna(subset=["trade_date"])
-            rpx["close"] = pd.to_numeric(rpx["close"], errors="coerce")
-            raw_close_wide = (
-                rpx.pivot_table(
-                    index="trade_date", columns="security_code", values="close", aggfunc="last"
-                )
-                .sort_index()
-                .replace([np.inf, -np.inf], np.nan)
-            )
+        parsed_raw = normalize_close_wide(
+            raw_prices, as_of_date=request.context.as_of_date, positive_only=True
+        )
+        if not parsed_raw.empty:
+            raw_close_wide = parsed_raw
     pit_premiums = (
         _resolve_pit_qdii_premiums(
             request,

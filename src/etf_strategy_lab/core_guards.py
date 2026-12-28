@@ -84,22 +84,29 @@ def coerce_finite_int(
     return out
 
 
+def _fmt_yyyymmdd(ival: int) -> str:
+    return f"{ival // 10000:04d}-{(ival // 100) % 100:02d}-{ival % 100:02d}"
+
+
+def _coerce_yyyymmdd_scalar(val: Any) -> Any:
+    if isinstance(val, bool) or val is None:
+        return val
+    if isinstance(val, (int, np.integer)):
+        ival = int(val)
+        return _fmt_yyyymmdd(ival) if 19000101 <= ival <= 21991231 else val
+    if isinstance(val, (float, np.floating)):
+        fval = float(val)
+        if math.isfinite(fval) and fval.is_integer() and 19000101 <= int(fval) <= 21991231:
+            return _fmt_yyyymmdd(int(fval))
+    return val
+
+
 def _coerce_yyyymmdd_numeric(values: Any) -> Any:
     """Convert 8-digit YYYYMMDD numeric inputs to ISO-like strings before to_datetime.
 
-    Prevents pandas from interpreting integer/float YYYYMMDD dates (e.g. 20250102)
-    as nanoseconds since 1970-01-01.
+    Handles scalar, numeric-dtype, and object-dtype Series/Index so pandas never
+    misinterprets YYYYMMDD numbers (e.g. 20250102) as nanoseconds since 1970-01-01.
     """
-    if isinstance(values, (int, np.integer)) and not isinstance(values, bool):
-        ival = int(values)
-        if 19000101 <= ival <= 21991231:
-            return f"{ival:08d}"
-        return values
-    if isinstance(values, (float, np.floating)):
-        fval = float(values)
-        if math.isfinite(fval) and fval.is_integer() and 19000101 <= int(fval) <= 21991231:
-            return f"{int(fval):08d}"
-        return values
     if isinstance(values, (pd.Series, pd.Index)):
         if pd.api.types.is_numeric_dtype(values) and not pd.api.types.is_bool_dtype(values):
             num = pd.to_numeric(values, errors="coerce")
@@ -110,9 +117,20 @@ def _coerce_yyyymmdd_numeric(values: Any) -> Any:
                 and bool(((finite >= 19000101) & (finite <= 21991231)).all())
             ):
                 if isinstance(values, pd.Series):
-                    return num.map(lambda x: f"{int(x):08d}" if pd.notna(x) else None)
-                return pd.Index([f"{int(x):08d}" if pd.notna(x) else None for x in num])
-    return values
+                    return num.map(lambda x: _fmt_yyyymmdd(int(x)) if pd.notna(x) else None)
+                return pd.Index([_fmt_yyyymmdd(int(x)) if pd.notna(x) else None for x in num])
+            return values
+        if values.dtype == object:
+            has_num = any(
+                isinstance(x, (int, np.integer, float, np.floating)) and not isinstance(x, bool)
+                for x in values
+            )
+            if has_num:
+                if isinstance(values, pd.Series):
+                    return values.map(_coerce_yyyymmdd_scalar)
+                return pd.Index([_coerce_yyyymmdd_scalar(x) for x in values])
+        return values
+    return _coerce_yyyymmdd_scalar(values)
 
 
 def parse_trade_dates(
@@ -125,11 +143,23 @@ def parse_trade_dates(
     """Parse date-like Series/Index/scalar into tz-naive normalized timestamps.
 
     Handles 8-digit numeric YYYYMMDD inputs (avoiding 1970-ns misinterpretation)
-    and converts timezone-aware inputs to ``tz_local`` before dropping tz info
-    so comparisons against tz-naive ``trade_date`` values never raise ``TypeError``.
+    and converts timezone-aware (including mixed-offset) inputs to ``tz_local``
+    before dropping tz info so comparisons never raise ``TypeError``.
     """
+    import warnings as _warnings
+
     coerced = _coerce_yyyymmdd_numeric(values)
-    parsed = pd.to_datetime(coerced, errors=errors)
+    with _warnings.catch_warnings():
+        _warnings.simplefilter("ignore", FutureWarning)
+        try:
+            parsed = pd.to_datetime(coerced, errors=errors)
+        except ValueError:
+            parsed = pd.to_datetime(coerced, errors=errors, utc=True)
+    if isinstance(parsed, pd.Series) and parsed.dtype == object:
+        parsed = pd.to_datetime(coerced, errors=errors, utc=True)
+    elif isinstance(parsed, pd.Index) and not isinstance(parsed, pd.DatetimeIndex):
+        if parsed.dtype == object:
+            parsed = pd.to_datetime(coerced, errors=errors, utc=True)
     if isinstance(parsed, pd.Series):
         if isinstance(parsed.dtype, pd.DatetimeTZDtype):
             parsed = parsed.dt.tz_convert(tz_local).dt.tz_localize(None)

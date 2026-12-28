@@ -685,10 +685,14 @@ def main() -> int:
         else load_catalog_codes(Path(args.catalog))
     )
 
-    if __package__:
-        from .qdata_engine import resolve_engine
-    else:
-        from qdata_engine import resolve_engine
+    import importlib
+
+    _qeng = (
+        importlib.import_module(".qdata_engine", __package__)
+        if __package__
+        else importlib.import_module("qdata_engine")
+    )
+    resolve_engine = _qeng.resolve_engine
 
     use_qdata = resolve_engine(args.engine) == "qdata"
     if use_qdata:

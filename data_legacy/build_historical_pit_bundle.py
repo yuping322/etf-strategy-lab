@@ -180,10 +180,14 @@ def main() -> None:
         help="PIT bundle engine (default: auto -> qdata when installed, else legacy)",
     )
     args = parser.parse_args()
-    if __package__:
-        from .qdata_engine import resolve_engine
-    else:
-        from qdata_engine import resolve_engine
+    import importlib
+
+    _qeng = (
+        importlib.import_module(".qdata_engine", __package__)
+        if __package__
+        else importlib.import_module("qdata_engine")
+    )
+    resolve_engine = _qeng.resolve_engine
 
     use_qdata = resolve_engine(args.engine) == "qdata"
     print(build_historical_pit_bundle(args.source, args.output, use_qdata=use_qdata))

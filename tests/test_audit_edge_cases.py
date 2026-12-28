@@ -28,6 +28,7 @@ from etf_strategy_lab.core_guards import (
 )
 from etf_strategy_lab.overlays.overlays_v4 import (
     apply_crowding_cap_overlay,
+    apply_qdii_premium_guard_filter,
     compute_capped_hrp_meta_weights,
     compute_pca_absorption_hysteresis_scale,
 )
@@ -534,3 +535,30 @@ def test_combine_strategy_navs_rejects_negative_and_non_finite_weights() -> None
         mod_ss.combine_strategy_navs({"a": nav_a, "b": nav_b}, {"a": -0.2, "b": 1.2})
     with pytest.raises(ValueError, match="weights"):
         mod_ss.combine_strategy_navs({"a": nav_a, "b": nav_b}, {"a": float("nan"), "b": 1.0})
+
+
+def test_parse_trade_dates_handles_object_yyyymmdd_and_mixed_timezones() -> None:
+    s_obj = parse_trade_dates(pd.Series([20250102, None, "2025-01-03"], dtype=object))
+    assert s_obj.iloc[0] == pd.Timestamp("2025-01-02")
+    assert pd.isna(s_obj.iloc[1])
+    assert s_obj.iloc[2] == pd.Timestamp("2025-01-03")
+
+    s_mix = parse_trade_dates(
+        pd.Series(["2025-01-02T10:00:00+08:00", "2025-01-01T20:00:00+00:00"])
+    )
+    assert s_mix.dt.tz is None
+    assert list(s_mix) == [pd.Timestamp("2025-01-02"), pd.Timestamp("2025-01-02")]
+
+
+def test_qdii_premium_guard_blocks_pos_inf_and_protects_cash_code() -> None:
+    adj, blocked = apply_qdii_premium_guard_filter(
+        {"513100.SH": 0.4, "513500.SH": 0.4, "511880.SH": 0.2},
+        {"513100.SH": float("inf"), "513500.SH": 0.01, "511880.SH": 0.50},
+        max_buy_premium=0.02,
+        cash_code="511880.SH",
+    )
+    assert blocked == ["513100.SH"]
+    assert "513100.SH" not in adj
+    assert pytest.approx(adj["513500.SH"], abs=1e-9) == 0.4
+    assert pytest.approx(adj["511880.SH"], abs=1e-9) == 0.6
+    assert pytest.approx(sum(adj.values()), abs=1e-9) == 1.0
