@@ -638,13 +638,22 @@ def test_r3_07_usd_and_qdii_handle_tz_aware_dates() -> None:
     )
     as_of_ts = pd.Timestamp(dates_naive[-1])
     ctx = _make_ctx(as_of_ts, "r3_tz_test")
-    view = StrategyDataView(
+    base_view = StrategyDataView(
         _price_frame=pd.DataFrame(p_rows),
         _instrument_frame=inst,
         as_of=as_of_ts,
         known_cutoff=as_of_ts + pd.Timedelta(hours=15),
-        _dataset_frames={"macro_fx_usdcny": fx_df, "etf_nav_iopv": pd.DataFrame(n_rows)},
     )
+    tz_datasets = {"macro_fx_usdcny": fx_df, "etf_nav_iopv": pd.DataFrame(n_rows)}
+
+    class _TzDatasetView:
+        def __getattr__(self, name: str):
+            return getattr(base_view, name)
+
+        def dataset(self, name: str) -> pd.DataFrame:
+            return tz_datasets[name].copy()
+
+    view = _TzDatasetView()
     for fn, sid in ((gen_usd, "etf_usd_trend_gated"), (gen_qdii, "etf_qdii_premium_guard")):
         runtime = SimpleNamespace(
             strategy_id=sid,
