@@ -1,0 +1,7 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "d51ae8f9fe7df55899c11d8934f21537af6f571b534b39483b64ce81fdb33d99",
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_overnight_momentum",
+  "strategy_id": "etf_overnight_momentum",
+  "version": "v1"
+}

@@ -1,0 +1,14 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "5db2a268c2e79d8a67d4c64f2b53d8ecc8f28a02c6a70e814921be888d722461",
+  "profiles": [
+    {
+      "as_of": "2026-12-28",
+      "profile_id": "macro_rate_cn_us10y_v1",
+      "ready": true
+    }
+  ],
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_macro_rate_timing",
+  "strategy_id": "etf_macro_rate_timing",
+  "version": "v1"
+}

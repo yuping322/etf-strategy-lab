@@ -1,0 +1,21 @@
+{
+  "active_and_ready": true,
+  "as_of": "2026-12-28",
+  "book": "N",
+  "drawdown": 0.0022820801764830145,
+  "fees": 432.55591933599993,
+  "first": "2026-12-23",
+  "issues": 2,
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "net_return": -0.00043958529933652013,
+  "pending": 1,
+  "profile": "cta_dual_speed_liquid_v2",
+  "ready": true,
+  "release": "658f36fd9b801081d4c6fc9d2659175be5b9b3b6",
+  "sessions": 4,
+  "strategy": "etf_cta_donchian",
+  "syntax_changed": false,
+  "through": "2026-12-28",
+  "trading_days": 3,
+  "version": "v1"
+}

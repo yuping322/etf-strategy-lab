@@ -1,0 +1,21 @@
+{
+  "active_and_ready": true,
+  "as_of": "2026-12-28",
+  "book": "L",
+  "drawdown": 0.0032344316022898667,
+  "fees": 0.0,
+  "first": "2026-12-23",
+  "issues": 2,
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "net_return": -0.0032344316022898667,
+  "pending": 1,
+  "profile": "zero_eq_def_5etf_bond_guard_v1",
+  "ready": true,
+  "release": "a6e38c7bcaf5c5f3e835f927bf4aaf8c4f85cb2e",
+  "sessions": 4,
+  "strategy": "etf_zero_eq_defensive_parity",
+  "syntax_changed": false,
+  "through": "2026-12-28",
+  "trading_days": 0,
+  "version": "v1"
+}

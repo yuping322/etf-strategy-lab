@@ -1,0 +1,21 @@
+{
+  "active_and_ready": true,
+  "as_of": "2026-12-28",
+  "book": "R",
+  "drawdown": 0.0,
+  "fees": 394.06404246399995,
+  "first": "2026-12-25",
+  "issues": 1,
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "net_return": 0.0008909297975356889,
+  "pending": 1,
+  "profile": "aw_trend_6etf_v41",
+  "ready": true,
+  "release": "5b5dbb3717025ed99f1f6422bc7039bbbe5f21e6",
+  "sessions": 2,
+  "strategy": "etf_all_weather_trend",
+  "syntax_changed": true,
+  "through": "2026-12-28",
+  "trading_days": 1,
+  "version": "v1"
+}

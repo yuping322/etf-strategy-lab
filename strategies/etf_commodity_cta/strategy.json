@@ -1,0 +1,14 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "2be6d77202137ba5c547af5ac7fc106b7a342a4b393ea52b72030a25285c7f3c",
+  "profiles": [
+    {
+      "as_of": "2026-12-28",
+      "profile_id": "commodity_cta_5etf_v1",
+      "ready": true
+    }
+  ],
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_commodity_cta",
+  "strategy_id": "etf_commodity_cta",
+  "version": "v1"
+}

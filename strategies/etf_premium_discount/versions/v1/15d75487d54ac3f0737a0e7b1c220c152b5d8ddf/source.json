@@ -1,0 +1,7 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "b698972802bfed6000faf803e409ece935828d3a63ca7165ce05889771351073",
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_premium_discount",
+  "strategy_id": "etf_premium_discount",
+  "version": "v1"
+}

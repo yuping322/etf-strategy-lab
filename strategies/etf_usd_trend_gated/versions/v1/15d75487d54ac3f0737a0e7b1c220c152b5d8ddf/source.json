@@ -1,0 +1,7 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "bf2b5896935efcb84a10167fb4fc6c5d514ec18bdccb6c4806c8e7b5af4c2ccb",
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_usd_trend_gated",
+  "strategy_id": "etf_usd_trend_gated",
+  "version": "v1"
+}

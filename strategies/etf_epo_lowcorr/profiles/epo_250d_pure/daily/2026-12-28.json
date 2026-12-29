@@ -1,0 +1,22 @@
+[
+  {
+    "as_of": "2026-12-28",
+    "book": "B",
+    "drawdown": 0.004724324087304055,
+    "fees": 0.0,
+    "first": "2026-12-22",
+    "issues": 5,
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "net_return": 0.020287114895823022,
+    "pending": 1,
+    "profile": "epo_250d_pure",
+    "ready": true,
+    "release": "c9d9d3ff3af390c10d54729455001a2013b98451",
+    "sessions": 5,
+    "strategy": "etf_epo_lowcorr",
+    "syntax_changed": true,
+    "through": "2026-12-28",
+    "trading_days": 0,
+    "version": "v1"
+  }
+]

@@ -1,0 +1,7 @@
+# etf_cta_donchian / cta_dual_speed_liquid_v2
+
+可以起草，需另行验证。先读 [当前表现](CURRENT.md)、[长期总结](../../SUMMARY.md)、[经验](../../lessons/) 和 [统一规则](../../../../shared/rules/README.md)。
+
+仅研究本配置。全期账本有 2 条时点或阻断提示。未结算 1 条，不计入收益。 分开检查持仓延续、市场变化及执行偏差。缺少可用证据时保留原版。使用授权的完整材料包、同一提示词和预先冻结的验证条件，每次独立生成一份候选或明确说明保留原因。不得把纸盘结果直接当成新版本验证结果。
+
+[开发版参数](https://github.com/yuping322/etf-strategy-lab/blob/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_cta_donchian/profiles/cta_dual_speed_liquid_v2.yaml) · [纸盘发布版](https://github.com/yuping322/etf-strategy-admission/tree/658f36fd9b801081d4c6fc9d2659175be5b9b3b6/strategies/etf_cta_donchian)

@@ -1,0 +1,440 @@
+[
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "417d90ec91a0566096ed630889992871c56e6774a9a44b1aad5fec5e9ee425ca",
+    "profiles": [],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_absorption_hrp",
+    "strategy_id": "etf_absorption_hrp",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "afbb5f19f00cbb43984ac31a5d321adaf5e1570b7ff21767d2a343f10b6da8d0",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "es4_monthly_cap60_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_all_weather_es",
+    "strategy_id": "etf_all_weather_es",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "6563ffc6ee025a2a6c7ba5fca4da25432a84104f0d70102cdd1fb3c90ae71206",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "aw_trend_6etf_v41",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_all_weather_trend",
+    "strategy_id": "etf_all_weather_trend",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "3baeff3a6d11a6dd457c0c08ce8ced3e0c57df7bf585e803431ac953e55106e1",
+    "profiles": [],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_anchor_wide_grid",
+    "strategy_id": "etf_anchor_wide_grid",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "bd4c4e993350d9a9ab8dfb139543d19adfbeb76a71056021f325d52853c29f81",
+    "profiles": [],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_ashare_bab_erp_quality",
+    "strategy_id": "etf_ashare_bab_erp_quality",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "824276892ee89ce189afe5369eaa94f193533cb7b7b785137903f3b4613679e1",
+    "profiles": [],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_bbi_broad",
+    "strategy_id": "etf_bbi_broad",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "2be6d77202137ba5c547af5ac7fc106b7a342a4b393ea52b72030a25285c7f3c",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "commodity_cta_5etf_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_commodity_cta",
+    "strategy_id": "etf_commodity_cta",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "b3d1f7fceaa24bee03b1777a276c1e3bad645172a9dadd2cb69c0f69f7df2623",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "fear_greed_daily_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_contrarian_fear_greed",
+    "strategy_id": "etf_contrarian_fear_greed",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "3d59a01fdb28ecfe5f0274474a0ed967d0592ca6feb3ce2c944fadda2c73c9fb",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "cta_dual_speed_liquid_v2",
+        "ready": true
+      },
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "cta_dual_speed_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_cta_donchian",
+    "strategy_id": "etf_cta_donchian",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "8a3f6d2c2ab306990ed2f39f5b00b5327289d09cbb34f06abd273cddc87d2c74",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "dual_ma_bond_park_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_dual_ma_gated",
+    "strategy_id": "etf_dual_ma_gated",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "f4638ae3aa3b8707c119c525d368fdce89c4fecea3fa14b3a316c4e6194c7f24",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "epo_250d_pure",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_epo_lowcorr",
+    "strategy_id": "etf_epo_lowcorr",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "82f6a7542002bbf6b63df3a9315436ae503a42300c3910183b1d012cf9d44ef0",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "erp_rp_tilt_monthly_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_erp_risk_parity",
+    "strategy_id": "etf_erp_risk_parity",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "310adc4e0f6f993cab86541d59c06d38393d5a30ca6a87abb458344fd51ac7ea",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "fixed_income_static_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_fixed_income_plus",
+    "strategy_id": "etf_fixed_income_plus",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "3e5306b3d90f2cc5893405fcbcbcfcc89435c5d91891dac59a65af7e88ba0d99",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "global_off_4etf_ma200_v2",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_global_offensive_trend",
+    "strategy_id": "etf_global_offensive_trend",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "9f9bfd67b40e8b132c01e731a42f241bf5077106722deb11b93fb62c18582d60",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "hrp_global_10etf_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_hrp_global",
+    "strategy_id": "etf_hrp_global",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "45d769989cf97265697d7f24d2c4b1d0e9f3902e2bb380543b40e7bfeb5b4747",
+    "profiles": [],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_industry_rotation",
+    "strategy_id": "etf_industry_rotation",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "ccbada26586bf350879ae224bf7ef2be727535aa50414ded37cedb5dde9485fa",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "lowvol_max_k4_monthly_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_lowvol_max_quality",
+    "strategy_id": "etf_lowvol_max_quality",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "57e926a4c77d6cd5c6316d21ad1ad775034ebe996a9e5ceea5fe07fa3b3dce55",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "lowvol_trend_exfi_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_lowvol_trend_beta",
+    "strategy_id": "etf_lowvol_trend_beta",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "bb717fd53438c7b173cb445e1b0e871182f5e1f022938ef8bdf4a14ddd263ac4",
+    "profiles": [],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_macro_curve_fx_erp",
+    "strategy_id": "etf_macro_curve_fx_erp",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "5db2a268c2e79d8a67d4c64f2b53d8ecc8f28a02c6a70e814921be888d722461",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "macro_rate_cn_us10y_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_macro_rate_timing",
+    "strategy_id": "etf_macro_rate_timing",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "29e779d358856b9878cffef421ab179107d40cb6d8be6193bd3da8c8eecd5203",
+    "profiles": [],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_momentum_classic",
+    "strategy_id": "etf_momentum_classic",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "7c755d9104531988a77b30fd0ca91a35b2e3e5aa782918443f7d646f219dea1f",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "core4_wls_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_momentum_r2",
+    "strategy_id": "etf_momentum_r2",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "36ac194d1f1d00f72f3427ced9c164135ccde0fa2043d7d3e52828c90bffcae4",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "combo_momentum_cap40_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_momentum_return",
+    "strategy_id": "etf_momentum_return",
+    "version": "v2"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "f44a741bca7484c678fbdd29bb4d0665cc1f67f49c44df769d082748e26f5ed4",
+    "profiles": [],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_momentum_rsrs",
+    "strategy_id": "etf_momentum_rsrs",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "0bce231429f04b1c65249b12f60c8d9df6632ae203baafdc3fe6bc676a23d77b",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "macd_monthly_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_multi_sleeve_macd",
+    "strategy_id": "etf_multi_sleeve_macd",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "420c5454fab350683b8701334d5a24b0c634bc69289572e3b86ad5b5f57e36e2",
+    "profiles": [],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_option_vrp_skew_hrp",
+    "strategy_id": "etf_option_vrp_skew_hrp",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "d51ae8f9fe7df55899c11d8934f21537af6f571b534b39483b64ce81fdb33d99",
+    "profiles": [],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_overnight_momentum",
+    "strategy_id": "etf_overnight_momentum",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "b698972802bfed6000faf803e409ece935828d3a63ca7165ce05889771351073",
+    "profiles": [],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_premium_discount",
+    "strategy_id": "etf_premium_discount",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "c7f51937cc5563d3eedd198eef1e52aed3f8689405e16b64085d7029e05cd8ab",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "qdii_prem_guard_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_qdii_premium_guard",
+    "strategy_id": "etf_qdii_premium_guard",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "7254c550cff899c32ac62901d2d8e7d46aea5b066d90396f95978bcaefb96b97",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "trp_7asset_monthly_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_trend_risk_parity",
+    "strategy_id": "etf_trend_risk_parity",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "c45700a40e19400d7a838bebae0a75dc8c1a7249b9a383f14465575600ae9f79",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "uptrend_lowvol_pullback_biweekly_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_uptrend_lowvol_pullback",
+    "strategy_id": "etf_uptrend_lowvol_pullback",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "bf2b5896935efcb84a10167fb4fc6c5d514ec18bdccb6c4806c8e7b5af4c2ccb",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "usd_trend_gated_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_usd_trend_gated",
+    "strategy_id": "etf_usd_trend_gated",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "910616ff5be7dd4801589070c21c5b633e7246c14c8748fec0ca57356ccf311b",
+    "profiles": [],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_vol_managed_mm",
+    "strategy_id": "etf_vol_managed_mm",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "b4c6ba42f1a0a2c756d059287f4a34bdbcc376414e8ef05f6ea5b39cf891197c",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "tsmom_vol85_v1",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_vol_target_tsmom",
+    "strategy_id": "etf_vol_target_tsmom",
+    "version": "v1"
+  },
+  {
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "module_sha256": "e65f599f60fba9bb747112329ce4488a5cae02582d4a1bb50b50a1957a53b195",
+    "profiles": [
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "zero_eq_def_5etf_bond_guard_v1",
+        "ready": true
+      },
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "zero_eq_def_5etf_v1",
+        "ready": true
+      },
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "zero_eq_def_5etf_v2",
+        "ready": true
+      },
+      {
+        "as_of": "2026-12-28",
+        "profile_id": "zero_eq_def_growth_5etf_v2",
+        "ready": true
+      }
+    ],
+    "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_zero_eq_defensive_parity",
+    "strategy_id": "etf_zero_eq_defensive_parity",
+    "version": "v1"
+  }
+]

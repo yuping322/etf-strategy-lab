@@ -1,0 +1,39 @@
+# 策略索引
+
+| 策略 | 开发版 | 已建档配置 | 可起草 |
+|---|---|---:|---:|
+| [etf_absorption_hrp](strategies/etf_absorption_hrp/README.md) | v1 | 0 | 0 |
+| [etf_all_weather_es](strategies/etf_all_weather_es/README.md) | v1 | 1 | 1 |
+| [etf_all_weather_trend](strategies/etf_all_weather_trend/README.md) | v1 | 1 | 1 |
+| [etf_anchor_wide_grid](strategies/etf_anchor_wide_grid/README.md) | v1 | 0 | 0 |
+| [etf_ashare_bab_erp_quality](strategies/etf_ashare_bab_erp_quality/README.md) | v1 | 0 | 0 |
+| [etf_bbi_broad](strategies/etf_bbi_broad/README.md) | v1 | 0 | 0 |
+| [etf_commodity_cta](strategies/etf_commodity_cta/README.md) | v1 | 1 | 1 |
+| [etf_contrarian_fear_greed](strategies/etf_contrarian_fear_greed/README.md) | v1 | 1 | 1 |
+| [etf_cta_donchian](strategies/etf_cta_donchian/README.md) | v1 | 2 | 2 |
+| [etf_dual_ma_gated](strategies/etf_dual_ma_gated/README.md) | v1 | 1 | 1 |
+| [etf_epo_lowcorr](strategies/etf_epo_lowcorr/README.md) | v1 | 1 | 1 |
+| [etf_erp_risk_parity](strategies/etf_erp_risk_parity/README.md) | v1 | 1 | 1 |
+| [etf_fixed_income_plus](strategies/etf_fixed_income_plus/README.md) | v1 | 1 | 1 |
+| [etf_global_offensive_trend](strategies/etf_global_offensive_trend/README.md) | v1 | 1 | 1 |
+| [etf_hrp_global](strategies/etf_hrp_global/README.md) | v1 | 1 | 1 |
+| [etf_industry_rotation](strategies/etf_industry_rotation/README.md) | v1 | 0 | 0 |
+| [etf_lowvol_max_quality](strategies/etf_lowvol_max_quality/README.md) | v1 | 1 | 1 |
+| [etf_lowvol_trend_beta](strategies/etf_lowvol_trend_beta/README.md) | v1 | 1 | 1 |
+| [etf_macro_curve_fx_erp](strategies/etf_macro_curve_fx_erp/README.md) | v1 | 0 | 0 |
+| [etf_macro_rate_timing](strategies/etf_macro_rate_timing/README.md) | v1 | 1 | 1 |
+| [etf_momentum_classic](strategies/etf_momentum_classic/README.md) | v1 | 0 | 0 |
+| [etf_momentum_r2](strategies/etf_momentum_r2/README.md) | v1 | 1 | 1 |
+| [etf_momentum_return](strategies/etf_momentum_return/README.md) | v2 | 1 | 1 |
+| [etf_momentum_rsrs](strategies/etf_momentum_rsrs/README.md) | v1 | 0 | 0 |
+| [etf_multi_sleeve_macd](strategies/etf_multi_sleeve_macd/README.md) | v1 | 1 | 1 |
+| [etf_option_vrp_skew_hrp](strategies/etf_option_vrp_skew_hrp/README.md) | v1 | 0 | 0 |
+| [etf_overnight_momentum](strategies/etf_overnight_momentum/README.md) | v1 | 0 | 0 |
+| [etf_premium_discount](strategies/etf_premium_discount/README.md) | v1 | 0 | 0 |
+| [etf_qdii_premium_guard](strategies/etf_qdii_premium_guard/README.md) | v1 | 1 | 1 |
+| [etf_trend_risk_parity](strategies/etf_trend_risk_parity/README.md) | v1 | 1 | 1 |
+| [etf_uptrend_lowvol_pullback](strategies/etf_uptrend_lowvol_pullback/README.md) | v1 | 1 | 1 |
+| [etf_usd_trend_gated](strategies/etf_usd_trend_gated/README.md) | v1 | 1 | 1 |
+| [etf_vol_managed_mm](strategies/etf_vol_managed_mm/README.md) | v1 | 0 | 0 |
+| [etf_vol_target_tsmom](strategies/etf_vol_target_tsmom/README.md) | v1 | 1 | 1 |
+| [etf_zero_eq_defensive_parity](strategies/etf_zero_eq_defensive_parity/README.md) | v1 | 4 | 4 |

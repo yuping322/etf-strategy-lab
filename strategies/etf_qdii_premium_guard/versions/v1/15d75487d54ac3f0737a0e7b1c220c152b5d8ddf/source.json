@@ -1,0 +1,7 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "c7f51937cc5563d3eedd198eef1e52aed3f8689405e16b64085d7029e05cd8ab",
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_qdii_premium_guard",
+  "strategy_id": "etf_qdii_premium_guard",
+  "version": "v1"
+}

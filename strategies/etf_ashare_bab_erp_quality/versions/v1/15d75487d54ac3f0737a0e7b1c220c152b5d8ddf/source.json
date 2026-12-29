@@ -1,0 +1,7 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "bd4c4e993350d9a9ab8dfb139543d19adfbeb76a71056021f325d52853c29f81",
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_ashare_bab_erp_quality",
+  "strategy_id": "etf_ashare_bab_erp_quality",
+  "version": "v1"
+}

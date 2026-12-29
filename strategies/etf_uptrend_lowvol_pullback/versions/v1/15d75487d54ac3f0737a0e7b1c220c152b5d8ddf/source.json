@@ -1,0 +1,7 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "c45700a40e19400d7a838bebae0a75dc8c1a7249b9a383f14465575600ae9f79",
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_uptrend_lowvol_pullback",
+  "strategy_id": "etf_uptrend_lowvol_pullback",
+  "version": "v1"
+}

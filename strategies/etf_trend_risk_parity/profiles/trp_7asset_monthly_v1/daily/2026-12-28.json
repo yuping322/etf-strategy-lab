@@ -1,0 +1,22 @@
+[
+  {
+    "as_of": "2026-12-28",
+    "book": "D",
+    "drawdown": 0.00033013162813400054,
+    "fees": 0.0,
+    "first": "2026-12-23",
+    "issues": 2,
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "net_return": 0.0018845096886088708,
+    "pending": 1,
+    "profile": "trp_7asset_monthly_v1",
+    "ready": true,
+    "release": "07328474ffb619eb1cd968240bc99e900ca9ab30",
+    "sessions": 4,
+    "strategy": "etf_trend_risk_parity",
+    "syntax_changed": false,
+    "through": "2026-12-28",
+    "trading_days": 0,
+    "version": "v1"
+  }
+]

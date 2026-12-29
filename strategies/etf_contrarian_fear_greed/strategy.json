@@ -1,0 +1,14 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "b3d1f7fceaa24bee03b1777a276c1e3bad645172a9dadd2cb69c0f69f7df2623",
+  "profiles": [
+    {
+      "as_of": "2026-12-28",
+      "profile_id": "fear_greed_daily_v1",
+      "ready": true
+    }
+  ],
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_contrarian_fear_greed",
+  "strategy_id": "etf_contrarian_fear_greed",
+  "version": "v1"
+}

@@ -1,0 +1,14 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "82f6a7542002bbf6b63df3a9315436ae503a42300c3910183b1d012cf9d44ef0",
+  "profiles": [
+    {
+      "as_of": "2026-12-28",
+      "profile_id": "erp_rp_tilt_monthly_v1",
+      "ready": true
+    }
+  ],
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_erp_risk_parity",
+  "strategy_id": "etf_erp_risk_parity",
+  "version": "v1"
+}

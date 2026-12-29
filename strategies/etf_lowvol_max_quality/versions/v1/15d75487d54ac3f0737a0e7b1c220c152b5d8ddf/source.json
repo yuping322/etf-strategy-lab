@@ -1,0 +1,7 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "ccbada26586bf350879ae224bf7ef2be727535aa50414ded37cedb5dde9485fa",
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_lowvol_max_quality",
+  "strategy_id": "etf_lowvol_max_quality",
+  "version": "v1"
+}

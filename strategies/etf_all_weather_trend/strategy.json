@@ -1,0 +1,14 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "6563ffc6ee025a2a6c7ba5fca4da25432a84104f0d70102cdd1fb3c90ae71206",
+  "profiles": [
+    {
+      "as_of": "2026-12-28",
+      "profile_id": "aw_trend_6etf_v41",
+      "ready": true
+    }
+  ],
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_all_weather_trend",
+  "strategy_id": "etf_all_weather_trend",
+  "version": "v1"
+}

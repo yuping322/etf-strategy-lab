@@ -1,0 +1,14 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "7254c550cff899c32ac62901d2d8e7d46aea5b066d90396f95978bcaefb96b97",
+  "profiles": [
+    {
+      "as_of": "2026-12-28",
+      "profile_id": "trp_7asset_monthly_v1",
+      "ready": true
+    }
+  ],
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_trend_risk_parity",
+  "strategy_id": "etf_trend_risk_parity",
+  "version": "v1"
+}

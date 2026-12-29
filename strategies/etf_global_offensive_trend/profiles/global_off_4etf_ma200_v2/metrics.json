@@ -1,0 +1,21 @@
+{
+  "active_and_ready": true,
+  "as_of": "2026-12-28",
+  "book": "N",
+  "drawdown": 0.012075666848836542,
+  "fees": 399.57103310799994,
+  "first": "2026-12-23",
+  "issues": 2,
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "net_return": -0.010600353803108309,
+  "pending": 1,
+  "profile": "global_off_4etf_ma200_v2",
+  "ready": true,
+  "release": "658f36fd9b801081d4c6fc9d2659175be5b9b3b6",
+  "sessions": 4,
+  "strategy": "etf_global_offensive_trend",
+  "syntax_changed": true,
+  "through": "2026-12-28",
+  "trading_days": 1,
+  "version": "v1"
+}

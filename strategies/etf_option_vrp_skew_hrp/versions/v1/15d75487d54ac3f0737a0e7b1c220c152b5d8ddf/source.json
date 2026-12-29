@@ -1,0 +1,7 @@
+{
+  "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+  "module_sha256": "420c5454fab350683b8701334d5a24b0c634bc69289572e3b86ad5b5f57e36e2",
+  "source": "https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_option_vrp_skew_hrp",
+  "strategy_id": "etf_option_vrp_skew_hrp",
+  "version": "v1"
+}
