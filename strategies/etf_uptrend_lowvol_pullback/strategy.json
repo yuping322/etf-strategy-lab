@@ -3,7 +3,7 @@
   "module_sha256": "c45700a40e19400d7a838bebae0a75dc8c1a7249b9a383f14465575600ae9f79",
   "profiles": [
     {
-      "as_of": "2026-12-28",
+      "as_of": "2026-12-29",
       "profile_id": "uptrend_lowvol_pullback_biweekly_v1",
       "ready": true
     }

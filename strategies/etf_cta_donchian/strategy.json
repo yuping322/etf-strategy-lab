@@ -3,12 +3,12 @@
   "module_sha256": "3d59a01fdb28ecfe5f0274474a0ed967d0592ca6feb3ce2c944fadda2c73c9fb",
   "profiles": [
     {
-      "as_of": "2026-12-28",
+      "as_of": "2026-12-29",
       "profile_id": "cta_dual_speed_liquid_v2",
       "ready": true
     },
     {
-      "as_of": "2026-12-28",
+      "as_of": "2026-12-29",
       "profile_id": "cta_dual_speed_v1",
       "ready": true
     }

@@ -3,7 +3,7 @@
   "module_sha256": "5db2a268c2e79d8a67d4c64f2b53d8ecc8f28a02c6a70e814921be888d722461",
   "profiles": [
     {
-      "as_of": "2026-12-28",
+      "as_of": "2026-12-29",
       "profile_id": "macro_rate_cn_us10y_v1",
       "ready": true
     }

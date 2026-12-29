@@ -3,7 +3,7 @@
   "module_sha256": "2be6d77202137ba5c547af5ac7fc106b7a342a4b393ea52b72030a25285c7f3c",
   "profiles": [
     {
-      "as_of": "2026-12-28",
+      "as_of": "2026-12-29",
       "profile_id": "commodity_cta_5etf_v1",
       "ready": true
     }

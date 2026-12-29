@@ -3,7 +3,7 @@
   "module_sha256": "ccbada26586bf350879ae224bf7ef2be727535aa50414ded37cedb5dde9485fa",
   "profiles": [
     {
-      "as_of": "2026-12-28",
+      "as_of": "2026-12-29",
       "profile_id": "lowvol_max_k4_monthly_v1",
       "ready": true
     }
