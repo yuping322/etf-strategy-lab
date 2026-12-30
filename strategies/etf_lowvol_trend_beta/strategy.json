@@ -3,7 +3,7 @@
   "module_sha256": "57e926a4c77d6cd5c6316d21ad1ad775034ebe996a9e5ceea5fe07fa3b3dce55",
   "profiles": [
     {
-      "as_of": "2026-12-29",
+      "as_of": "2026-12-30",
       "profile_id": "lowvol_trend_exfi_v1",
       "ready": true
     }

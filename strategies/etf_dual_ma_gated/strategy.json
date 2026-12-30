@@ -3,7 +3,7 @@
   "module_sha256": "8a3f6d2c2ab306990ed2f39f5b00b5327289d09cbb34f06abd273cddc87d2c74",
   "profiles": [
     {
-      "as_of": "2026-12-29",
+      "as_of": "2026-12-30",
       "profile_id": "dual_ma_bond_park_v1",
       "ready": true
     }

@@ -4,4 +4,4 @@ combine 20/60/120-day time-series momentum signals across cross-asset ETFs weigh
 
 [正式源码](https://github.com/yuping322/etf-strategy-lab/tree/15d75487d54ac3f0737a0e7b1c220c152b5d8ddf/src/etf_strategy_lab/strategies/etf_vol_target_tsmom) · [长期总结](SUMMARY.md) · [版本](CHANGELOG.md) · [实验](experiments/) · [经验](lessons/)
 
-- [tsmom_vol85_v1](profiles/tsmom_vol85_v1/CURRENT.md) · 可起草。2026-12-23 至 2026-12-29，5 个结算日，其中 1 天发生交易，净收益 +0.183%，最大回撤 0.460%，显式费用 150.31 元。
+- [tsmom_vol85_v1](profiles/tsmom_vol85_v1/CURRENT.md) · 可起草。2026-12-23 至 2026-12-30，6 个结算日，其中 1 天发生交易，净收益 +0.185%，最大回撤 0.460%，显式费用 150.31 元。

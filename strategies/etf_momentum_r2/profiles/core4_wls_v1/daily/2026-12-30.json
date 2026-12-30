@@ -1,0 +1,22 @@
+[
+  {
+    "as_of": "2026-12-30",
+    "book": "C",
+    "drawdown": 0.018672219014680858,
+    "fees": 1455.815403176,
+    "first": "2026-12-22",
+    "issues": 5,
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "net_return": -0.010998641936120879,
+    "pending": 1,
+    "profile": "core4_wls_v1",
+    "ready": true,
+    "release": "c9d9d3ff3af390c10d54729455001a2013b98451",
+    "sessions": 7,
+    "strategy": "etf_momentum_r2",
+    "syntax_changed": false,
+    "through": "2026-12-30",
+    "trading_days": 2,
+    "version": "v1"
+  }
+]

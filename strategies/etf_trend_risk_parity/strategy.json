@@ -3,7 +3,7 @@
   "module_sha256": "7254c550cff899c32ac62901d2d8e7d46aea5b066d90396f95978bcaefb96b97",
   "profiles": [
     {
-      "as_of": "2026-12-29",
+      "as_of": "2026-12-30",
       "profile_id": "trp_7asset_monthly_v1",
       "ready": true
     }

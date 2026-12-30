@@ -1,0 +1,22 @@
+[
+  {
+    "as_of": "2026-12-30",
+    "book": "L",
+    "drawdown": 0.0064985413721432295,
+    "fees": 0.0,
+    "first": "2026-12-23",
+    "issues": 2,
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "net_return": -0.0064985413721432295,
+    "pending": 1,
+    "profile": "commodity_cta_5etf_v1",
+    "ready": true,
+    "release": "a6e38c7bcaf5c5f3e835f927bf4aaf8c4f85cb2e",
+    "sessions": 6,
+    "strategy": "etf_commodity_cta",
+    "syntax_changed": false,
+    "through": "2026-12-30",
+    "trading_days": 0,
+    "version": "v1"
+  }
+]

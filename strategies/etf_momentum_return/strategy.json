@@ -3,7 +3,7 @@
   "module_sha256": "36ac194d1f1d00f72f3427ced9c164135ccde0fa2043d7d3e52828c90bffcae4",
   "profiles": [
     {
-      "as_of": "2026-12-29",
+      "as_of": "2026-12-30",
       "profile_id": "combo_momentum_cap40_v1",
       "ready": true
     }

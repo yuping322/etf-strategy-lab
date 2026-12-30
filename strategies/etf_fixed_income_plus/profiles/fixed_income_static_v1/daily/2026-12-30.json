@@ -1,0 +1,22 @@
+[
+  {
+    "as_of": "2026-12-30",
+    "book": "C",
+    "drawdown": 0.002045702319097953,
+    "fees": 0.0,
+    "first": "2026-12-22",
+    "issues": 5,
+    "lab": "15d75487d54ac3f0737a0e7b1c220c152b5d8ddf",
+    "net_return": -0.0011970473508949864,
+    "pending": 1,
+    "profile": "fixed_income_static_v1",
+    "ready": true,
+    "release": "c9d9d3ff3af390c10d54729455001a2013b98451",
+    "sessions": 7,
+    "strategy": "etf_fixed_income_plus",
+    "syntax_changed": true,
+    "through": "2026-12-30",
+    "trading_days": 0,
+    "version": "v1"
+  }
+]

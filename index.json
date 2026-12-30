@@ -12,7 +12,7 @@
     "module_sha256": "afbb5f19f00cbb43984ac31a5d321adaf5e1570b7ff21767d2a343f10b6da8d0",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "es4_monthly_cap60_v1",
         "ready": true
       }
@@ -26,7 +26,7 @@
     "module_sha256": "6563ffc6ee025a2a6c7ba5fca4da25432a84104f0d70102cdd1fb3c90ae71206",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "aw_trend_6etf_v41",
         "ready": true
       }
@@ -64,7 +64,7 @@
     "module_sha256": "2be6d77202137ba5c547af5ac7fc106b7a342a4b393ea52b72030a25285c7f3c",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "commodity_cta_5etf_v1",
         "ready": true
       }
@@ -78,7 +78,7 @@
     "module_sha256": "b3d1f7fceaa24bee03b1777a276c1e3bad645172a9dadd2cb69c0f69f7df2623",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "fear_greed_daily_v1",
         "ready": true
       }
@@ -92,12 +92,12 @@
     "module_sha256": "3d59a01fdb28ecfe5f0274474a0ed967d0592ca6feb3ce2c944fadda2c73c9fb",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "cta_dual_speed_liquid_v2",
         "ready": true
       },
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "cta_dual_speed_v1",
         "ready": true
       }
@@ -111,7 +111,7 @@
     "module_sha256": "8a3f6d2c2ab306990ed2f39f5b00b5327289d09cbb34f06abd273cddc87d2c74",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "dual_ma_bond_park_v1",
         "ready": true
       }
@@ -125,7 +125,7 @@
     "module_sha256": "f4638ae3aa3b8707c119c525d368fdce89c4fecea3fa14b3a316c4e6194c7f24",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "epo_250d_pure",
         "ready": true
       }
@@ -139,7 +139,7 @@
     "module_sha256": "82f6a7542002bbf6b63df3a9315436ae503a42300c3910183b1d012cf9d44ef0",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "erp_rp_tilt_monthly_v1",
         "ready": true
       }
@@ -153,7 +153,7 @@
     "module_sha256": "310adc4e0f6f993cab86541d59c06d38393d5a30ca6a87abb458344fd51ac7ea",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "fixed_income_static_v1",
         "ready": true
       }
@@ -167,7 +167,7 @@
     "module_sha256": "3e5306b3d90f2cc5893405fcbcbcfcc89435c5d91891dac59a65af7e88ba0d99",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "global_off_4etf_ma200_v2",
         "ready": true
       }
@@ -181,7 +181,7 @@
     "module_sha256": "9f9bfd67b40e8b132c01e731a42f241bf5077106722deb11b93fb62c18582d60",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "hrp_global_10etf_v1",
         "ready": true
       }
@@ -203,7 +203,7 @@
     "module_sha256": "ccbada26586bf350879ae224bf7ef2be727535aa50414ded37cedb5dde9485fa",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "lowvol_max_k4_monthly_v1",
         "ready": true
       }
@@ -217,7 +217,7 @@
     "module_sha256": "57e926a4c77d6cd5c6316d21ad1ad775034ebe996a9e5ceea5fe07fa3b3dce55",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "lowvol_trend_exfi_v1",
         "ready": true
       }
@@ -239,7 +239,7 @@
     "module_sha256": "5db2a268c2e79d8a67d4c64f2b53d8ecc8f28a02c6a70e814921be888d722461",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "macro_rate_cn_us10y_v1",
         "ready": true
       }
@@ -261,7 +261,7 @@
     "module_sha256": "7c755d9104531988a77b30fd0ca91a35b2e3e5aa782918443f7d646f219dea1f",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "core4_wls_v1",
         "ready": true
       }
@@ -275,7 +275,7 @@
     "module_sha256": "36ac194d1f1d00f72f3427ced9c164135ccde0fa2043d7d3e52828c90bffcae4",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "combo_momentum_cap40_v1",
         "ready": true
       }
@@ -297,7 +297,7 @@
     "module_sha256": "0bce231429f04b1c65249b12f60c8d9df6632ae203baafdc3fe6bc676a23d77b",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "macd_monthly_v1",
         "ready": true
       }
@@ -335,7 +335,7 @@
     "module_sha256": "c7f51937cc5563d3eedd198eef1e52aed3f8689405e16b64085d7029e05cd8ab",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "qdii_prem_guard_v1",
         "ready": true
       }
@@ -349,7 +349,7 @@
     "module_sha256": "7254c550cff899c32ac62901d2d8e7d46aea5b066d90396f95978bcaefb96b97",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "trp_7asset_monthly_v1",
         "ready": true
       }
@@ -363,7 +363,7 @@
     "module_sha256": "c45700a40e19400d7a838bebae0a75dc8c1a7249b9a383f14465575600ae9f79",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "uptrend_lowvol_pullback_biweekly_v1",
         "ready": true
       }
@@ -377,7 +377,7 @@
     "module_sha256": "bf2b5896935efcb84a10167fb4fc6c5d514ec18bdccb6c4806c8e7b5af4c2ccb",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "usd_trend_gated_v1",
         "ready": true
       }
@@ -399,7 +399,7 @@
     "module_sha256": "b4c6ba42f1a0a2c756d059287f4a34bdbcc376414e8ef05f6ea5b39cf891197c",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "tsmom_vol85_v1",
         "ready": true
       }
@@ -413,22 +413,22 @@
     "module_sha256": "e65f599f60fba9bb747112329ce4488a5cae02582d4a1bb50b50a1957a53b195",
     "profiles": [
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "zero_eq_def_5etf_bond_guard_v1",
         "ready": true
       },
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "zero_eq_def_5etf_v1",
         "ready": true
       },
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "zero_eq_def_5etf_v2",
         "ready": true
       },
       {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-30",
         "profile_id": "zero_eq_def_growth_5etf_v2",
         "ready": true
       }
