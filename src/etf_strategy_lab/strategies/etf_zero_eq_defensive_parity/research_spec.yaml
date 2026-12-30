@@ -1,0 +1,57 @@
+schema: research_spec/v1
+strategy_id: etf_zero_eq_defensive_parity
+files:
+  etf_zero_eq_defensive_parity.py: e65f599f60fba9bb747112329ce4488a5cae02582d4a1bb50b50a1957a53b195
+  strategy.yaml: ef33a6bc7cadb023d68034c5da27730ccfc2896948e1e7ed31202d2d6c5d6e90
+  data_requirements.yaml: 5f3f9ca32d9db9b03e45a908f073d4ded6866d76ab9d3ff12e9d3b435726765d
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 64a65ce1dd9f1830f1f8c88999eab25973244f00b07e4d2a590d59f008bec834
+    warmup:
+      etf_market_daily: 25
+    templates:
+      signal_step_v1:
+        vol_window: 14
+  zero_eq_def_5etf_bond_guard_v1:
+    profile_sha256: b8f0aa8b2475ea1991ec8b8f2d7ffa0dd2b3c72f78a60dd5daf60ff929a4b03b
+    warmup:
+      etf_market_daily: 121
+    templates:
+      signal_step_v1:
+        vol_window: 54
+  zero_eq_def_5etf_v1:
+    profile_sha256: 135b19f6fd77bb68056455b16b9f0d3d75913a8af6ab303d91fee0092275a54f
+    warmup:
+      etf_market_daily: 61
+    templates:
+      signal_step_v1:
+        vol_window: 54
+  zero_eq_def_5etf_v2:
+    profile_sha256: 8c0b77fe7a3cc45d5053e6bfc9efce1875de5b1e9285098c5f0a416b11d7c136
+    warmup:
+      etf_market_daily: 121
+    templates:
+      signal_step_v1:
+        vol_window: 54
+  zero_eq_def_growth_5etf_v1:
+    profile_sha256: e343907960582d229ad1234ae0aa11315b924b58c92be161cdb7cf1d50599a32
+    warmup:
+      etf_market_daily: 61
+    templates:
+      signal_step_v1:
+        vol_window: 54
+  zero_eq_def_growth_5etf_v2:
+    profile_sha256: eca089368a9c795221bd329a7890d251e23ac8ecd1ef0bda375c320ab025adee
+    warmup:
+      etf_market_daily: 121
+    templates:
+      signal_step_v1:
+        vol_window: 54

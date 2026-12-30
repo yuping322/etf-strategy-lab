@@ -1,0 +1,38 @@
+schema: research_spec/v1
+strategy_id: etf_dual_ma_gated
+files:
+  etf_dual_ma_gated.py: 8a3f6d2c2ab306990ed2f39f5b00b5327289d09cbb34f06abd273cddc87d2c74
+  strategy.yaml: 303bad9ecaa499b8772488839f842f983f41c024d03109498cd35f31bb993b35
+  data_requirements.yaml: 7a75a94b9e1e180703f2789829736ff6f9ebd6488ea1e18e7341e7efe99ae831
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  dual_ma_bond_park_v1:
+    profile_sha256: bae8233e058a81974c95ae836fd35f4a7b54ed183ee926598ab9c9058577d0c9
+    warmup:
+      etf_market_daily: 60
+      index_market_daily: 60
+    templates:
+      signal_step_v1:
+        momentum_window: 18
+  dual_ma_mmf_park_v2:
+    profile_sha256: e36f2ddc9ccb166ca10d3eebf1d2642d5872f2a952b9e7e18a6e3ae5d28eb0b2
+    warmup:
+      etf_market_daily: 60
+      index_market_daily: 60
+    templates:
+      signal_step_v1:
+        momentum_window: 18
+  fixture_v1:
+    profile_sha256: 0869789ba0cd3d7e0e83a5146deb228d07d04d975f535bf096b72e4146be28be
+    warmup:
+      etf_market_daily: 60
+    templates:
+      signal_step_v1:
+        momentum_window: 18

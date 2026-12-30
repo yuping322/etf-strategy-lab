@@ -1,0 +1,29 @@
+schema: research_spec/v1
+strategy_id: etf_absorption_hrp
+files:
+  etf_absorption_hrp.py: 417d90ec91a0566096ed630889992871c56e6774a9a44b1aad5fec5e9ee425ca
+  strategy.yaml: cb62a5ce0e9cc032422bdddb0e399d65aecde87391b7e87a42e0f6df3248fe9a
+  data_requirements.yaml: 80a36b63e1c0ece484aedd80a3f62de419413df51f2eb08770503c639e19ff2d
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  absorption_hrp_10etf_v1:
+    profile_sha256: f6042917aaee84d426a38fc7827ba6ca3cdc9574b56f84d09f76efc8ab275836
+    warmup:
+      etf_market_daily: 170
+    templates:
+      signal_step_v1:
+        corr_window: 36
+  fixture_v1:
+    profile_sha256: 1a4f9a04364a1e86e6b51fd1bae2e95c19c33566ce0ac67da61437c7851e6b0e
+    warmup:
+      etf_market_daily: 100
+    templates:
+      signal_step_v1:
+        corr_window: 27

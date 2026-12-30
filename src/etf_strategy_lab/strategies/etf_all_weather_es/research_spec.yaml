@@ -1,0 +1,36 @@
+schema: research_spec/v1
+strategy_id: etf_all_weather_es
+files:
+  etf_all_weather_es.py: afbb5f19f00cbb43984ac31a5d321adaf5e1570b7ff21767d2a343f10b6da8d0
+  strategy.yaml: ad91d1ddb6af7b1b39e88363a54078e80ffccc32414987f77a986912ee0b207b
+  data_requirements.yaml: 336c31672924185888db5970b6ce7900fa1be2d2b15a78b8b597eacdd43bc931
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  es4_monthly_cap60_v1:
+    profile_sha256: f0b26971af6c0a2e89bf6230817396570e24f86f7e627f2b82a49decb58a4974
+    warmup:
+      etf_market_daily: 121
+    templates:
+      signal_step_v1:
+        es_window: 108
+  es4_monthly_uncap_v1:
+    profile_sha256: dc768036010608565dfcd22aebe457a363cbf2cfede5bc6281c447f60d1330cf
+    warmup:
+      etf_market_daily: 121
+    templates:
+      signal_step_v1:
+        es_window: 108
+  fixture_v1:
+    profile_sha256: 54d03992d3bf522d4a2b4e46ee8e53329b5c761ece420a26922837383e2247bf
+    warmup:
+      etf_market_daily: 21
+    templates:
+      signal_step_v1:
+        es_window: 18

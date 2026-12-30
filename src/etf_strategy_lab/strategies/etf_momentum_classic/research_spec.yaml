@@ -1,0 +1,30 @@
+schema: research_spec/v1
+strategy_id: etf_momentum_classic
+files:
+  etf_momentum_classic.py: 29e779d358856b9878cffef421ab179107d40cb6d8be6193bd3da8c8eecd5203
+  strategy.yaml: 7a4940e1a5d503b679f52baef1040f4deb98f483639f0d653771632de1c15942
+  data_requirements.yaml: 4f5bd3c1f026501414ff7c2366d30117348682b03edd3912ffd0dc2e9d26b7ef
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 1b4dab639b2499a0413cb3893645b8128cb04f53682e3c59df15a2ef579a7d49
+    warmup:
+      etf_market_daily: 20
+      etf_instrument_master: 1
+    templates:
+      signal_step_v1:
+        lookback_days: 18
+  jk2bt_v1:
+    profile_sha256: e09a1558adf27a24cbd7f0963ec5e4dc717a0c80456338c050ed853fcab184be
+    warmup:
+      etf_market_daily: 24
+    templates:
+      signal_step_v1:
+        lookback_days: 19

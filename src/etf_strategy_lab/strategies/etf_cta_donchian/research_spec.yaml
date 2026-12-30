@@ -1,0 +1,36 @@
+schema: research_spec/v1
+strategy_id: etf_cta_donchian
+files:
+  etf_cta_donchian.py: 3d59a01fdb28ecfe5f0274474a0ed967d0592ca6feb3ce2c944fadda2c73c9fb
+  strategy.yaml: 8972c1fd07e9c0d991126c7fbf7d59b1628c071aa3050791308b2cbde7eb6bd2
+  data_requirements.yaml: 25f47d8acbaab03039359ff310b4ccf51b8a29389406e409dcdde63b38b76865
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  cta_dual_speed_liquid_v2:
+    profile_sha256: 03d48a84193659f4c425515cd882412ef88885db0cead3b7f720554deb3511f3
+    warmup:
+      etf_market_daily: 57
+    templates:
+      signal_step_v1:
+        fast_entry_window: 30
+  cta_dual_speed_v1:
+    profile_sha256: 7214f6906f927b17fe3154657de74a6023346c30f7eae85afe99f47c4564bed0
+    warmup:
+      etf_market_daily: 57
+    templates:
+      signal_step_v1:
+        fast_entry_window: 23
+  fixture_v1:
+    profile_sha256: c937e06f60c623a3af005b58dae47ee00e1a09a6ecf97824eea4b0720e46b3f8
+    warmup:
+      etf_market_daily: 22
+    templates:
+      signal_step_v1:
+        fast_entry_window: 9

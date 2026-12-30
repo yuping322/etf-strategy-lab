@@ -1,0 +1,31 @@
+schema: research_spec/v1
+strategy_id: etf_qdii_premium_guard
+files:
+  etf_qdii_premium_guard.py: c7f51937cc5563d3eedd198eef1e52aed3f8689405e16b64085d7029e05cd8ab
+  strategy.yaml: 365067e9150bf67f08404dfcb6059068bbf0e5a679d114de0a1d5c0c29a01f9e
+  data_requirements.yaml: 21d56a32fc3ed9d67278fcef8c2eceb6e714bbc6504e11b8f18a416745356e7f
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 2927d96d60c76f4b76a17f26803ac3196090ac9d901214625d1dc85bf783ee57
+    warmup:
+      etf_market_daily: 25
+      etf_nav_iopv: 25
+    templates:
+      signal_step_v1:
+        z_entry_threshold: -0.55
+  qdii_prem_guard_v1:
+    profile_sha256: aa802d7db61b4244656f2171f9181ce7b715f0d020976f73d1094ceb52d03983
+    warmup:
+      etf_market_daily: 65
+      etf_nav_iopv: 65
+    templates:
+      signal_step_v1:
+        z_entry_threshold: -0.55

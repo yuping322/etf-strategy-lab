@@ -1,0 +1,37 @@
+schema: research_spec/v1
+strategy_id: etf_momentum_r2
+files:
+  etf_momentum_r2.py: 7c755d9104531988a77b30fd0ca91a35b2e3e5aa782918443f7d646f219dea1f
+  strategy.yaml: ca99081ef86ba7b126617ab3cd443ebccf58c7e3aa45c7f67e83172376f51182
+  data_requirements.yaml: c2ab6b73def4d17795f6dc8bc39629c8d835bb7209915e34645ab2bf922a92c3
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  core4_wls_v1:
+    profile_sha256: 8ebc1010f91f85ed53472a9362cc45b068ef861b4834c572946485360078cff6
+    warmup:
+      etf_market_daily: 25
+    templates:
+      signal_step_v1:
+        lookback_days: 23
+  fixture_v1:
+    profile_sha256: 95334468ec8c6f39b6828f4efcf185892c91c2f5634dc427a4c90789b04453d0
+    warmup:
+      etf_market_daily: 20
+      etf_instrument_master: 1
+    templates:
+      signal_step_v1:
+        lookback_days: 36
+  jk2bt_v1:
+    profile_sha256: 826a46b1f9f6c420ec5307bec457d68db8de954f0cdfc9690cc9c18adf969d78
+    warmup:
+      etf_market_daily: 34
+    templates:
+      signal_step_v1:
+        lookback_days: 31

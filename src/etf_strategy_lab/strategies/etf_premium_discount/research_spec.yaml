@@ -1,0 +1,32 @@
+schema: research_spec/v1
+strategy_id: etf_premium_discount
+files:
+  etf_premium_discount.py: b698972802bfed6000faf803e409ece935828d3a63ca7165ce05889771351073
+  strategy.yaml: ff055f2a6e44b9828aeb44d20d9361143433ddd85c5aabe0f2c6896ea6d08371
+  data_requirements.yaml: 1bcea273232ef40a0fb67358b028451c6f346864d565b75128d235f934824213
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: bf3c02719a30bfdeda09e325a1e7785f16cd91592e654e2466daf77eb5850477
+    warmup:
+      etf_market_daily: 3
+      etf_nav_iopv: 3
+      etf_instrument_master: 1
+    templates:
+      signal_step_v1:
+        premium_threshold: -0.0055
+  jk2bt_v1:
+    profile_sha256: 463a4995200bef03a1f25fa4a7707ec39f4f8800fe66e68e7adcf4e806b49a88
+    warmup:
+      etf_market_daily: 3
+      etf_nav_iopv: 3
+    templates:
+      signal_step_v1:
+        premium_threshold: -0.0275

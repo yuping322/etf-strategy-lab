@@ -1,0 +1,31 @@
+schema: research_spec/v1
+strategy_id: etf_usd_trend_gated
+files:
+  etf_usd_trend_gated.py: bf2b5896935efcb84a10167fb4fc6c5d514ec18bdccb6c4806c8e7b5af4c2ccb
+  strategy.yaml: 0266b0b59974406a373de158a20db0875368573f2d669076557b7dbfd1703ae5
+  data_requirements.yaml: a2ebd60d03a9d2e4c353e36be3a81bfef2428025c64d6feba2861cc016253954
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 78c3a82b17af20b9633b8bc5fb8e8977d94e271c83982d853241f0573074677f
+    warmup:
+      etf_market_daily: 21
+      macro_fx_usdcny: 45
+    templates:
+      signal_step_v1:
+        momentum_window: 18
+  usd_trend_gated_v1:
+    profile_sha256: 2d018d47b90a343357a574eeb19c4fac8441a1f60ee124ecb2f956567a4641eb
+    warmup:
+      etf_market_daily: 21
+      macro_fx_usdcny: 121
+    templates:
+      signal_step_v1:
+        momentum_window: 18

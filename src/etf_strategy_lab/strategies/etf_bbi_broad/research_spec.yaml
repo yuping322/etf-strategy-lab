@@ -1,0 +1,42 @@
+schema: research_spec/v1
+strategy_id: etf_bbi_broad
+files:
+  etf_bbi_broad.py: 824276892ee89ce189afe5369eaa94f193533cb7b7b785137903f3b4613679e1
+  strategy.yaml: e287c2749d381f2ca020996c1d9e7e294687a93c6f9143c841293e1c2e097efe
+  data_requirements.yaml: d679cc752ed6728c2234606f366b65ac091d8c0f878ef98fe638bc8e4a96cb33
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 5c339069b7a40f0109e3ff0a5cb98620ca4d87885e01cc972f2a0fe1795814a8
+    warmup:
+      etf_market_daily: 24
+      etf_instrument_master: 1
+      etf_market_intraday: 89
+      index_market_daily: 2
+    templates:
+      signal_step_v1:
+        bbi_windows:
+        - 3
+        - 6
+        - 12
+        - 23
+  jk2bt_v1:
+    profile_sha256: fd828aa66056dd7f44d7ae4b77d413469781db26d44ddf0b249ba8630b3cbeb7
+    warmup:
+      etf_market_daily: 89
+      etf_market_intraday: 89
+      index_market_daily: 2
+    templates:
+      signal_step_v1:
+        bbi_windows:
+        - 21
+        - 34
+        - 55
+        - 88

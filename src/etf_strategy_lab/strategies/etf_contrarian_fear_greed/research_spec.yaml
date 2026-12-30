@@ -1,0 +1,31 @@
+schema: research_spec/v1
+strategy_id: etf_contrarian_fear_greed
+files:
+  etf_contrarian_fear_greed.py: b3d1f7fceaa24bee03b1777a276c1e3bad645172a9dadd2cb69c0f69f7df2623
+  strategy.yaml: fbc725d5d947fb9c71300fbc6810774f36a34319a1ab6a2ad6f845494a9eb8ac
+  data_requirements.yaml: 88765bde3a144563d45059604be4070fab55fdbcfb2cc2946caebe77f7d78d6d
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fear_greed_daily_v1:
+    profile_sha256: 9cd6f57da6521c0a3150df7c9b7d409aef68264d3f53f9780ed96c51f1c8468c
+    warmup:
+      etf_market_daily: 3
+      index_market_daily: 3
+    templates:
+      signal_step_v1:
+        hold_sessions: 18
+  fixture_v1:
+    profile_sha256: f4d3198b44bd593ecf1fac642d1b9ac7675291c5e70e263881031cf5ba1e5a45
+    warmup:
+      etf_market_daily: 3
+      index_market_daily: 3
+    templates:
+      signal_step_v1:
+        hold_sessions: 4

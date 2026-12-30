@@ -27,3 +27,7 @@ uv pip install --python .venv/bin/python -e ../etf-strategy-admission -e . pytes
 data_legacy 下的两个脚本使用 --engine qdata 或 ETF_LAB_DATA_ENGINE=qdata，命令行优先。--engine legacy 保留原路径。历史重建的发布时间模型只供工程回测，不能充当前瞻采集证据。
 
 运行研究聚类脚本或完整测试前，用 `python -m pip install -e ".[research]"` 安装 SciPy。
+
+### 受限研究接口
+
+每个正式策略目录的 research_spec.yaml 固定父模块、卡片、数据契约和各 profile 的字节摘要。35 个目录、90 份配置各允许一个离散的 signal_step_v1 变化，仅用于离线实验。这些参数是待验证假设。策略源文件、风控、执行方式与数据需求保持冻结。QSR 的 qsr.lab 对照独立摘要清单核验，生成候选四件套到隔离目录。原版回放不一致或未取得独立准入时禁止登记。编辑任一被固定文件时，须同时复核研究声明和下游摘要。

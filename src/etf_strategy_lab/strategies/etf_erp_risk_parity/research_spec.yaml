@@ -1,0 +1,33 @@
+schema: research_spec/v1
+strategy_id: etf_erp_risk_parity
+files:
+  etf_erp_risk_parity.py: 82f6a7542002bbf6b63df3a9315436ae503a42300c3910183b1d012cf9d44ef0
+  strategy.yaml: a735ce90dacfd50da2fa1cb7d006d7bfb121f95fb3ba34b61f87131608acf56a
+  data_requirements.yaml: fde414d0a150a87a5b52cf324871b88c0f8bd2a67bae54f20459ff175217feaa
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  erp_rp_tilt_monthly_v1:
+    profile_sha256: 4d71e6e709846c13604f4dcd7f0dca0f3f94ce68fe960b8d846a921153774acb
+    warmup:
+      etf_market_daily: 61
+      macro_bond_yield: 241
+      index_valuation: 241
+    templates:
+      signal_step_v1:
+        vol_window: 54
+  fixture_v1:
+    profile_sha256: 9b18a770c37489d984b7fb64d5853a622ff38fc2202c842dce2ea162e02cd43a
+    warmup:
+      etf_market_daily: 25
+      macro_bond_yield: 25
+      index_valuation: 25
+    templates:
+      signal_step_v1:
+        vol_window: 14

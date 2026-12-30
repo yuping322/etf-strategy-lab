@@ -1,0 +1,29 @@
+schema: research_spec/v1
+strategy_id: etf_lowvol_max_quality
+files:
+  etf_lowvol_max_quality.py: ccbada26586bf350879ae224bf7ef2be727535aa50414ded37cedb5dde9485fa
+  strategy.yaml: fb27c03b843e293700168c1174b116809c69d01b8680d341b100688de2e7761f
+  data_requirements.yaml: c3d6cbd87584471d14095652a392b7259cae96333c7f1bb1df4760af75c35746
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 51b608eb2c66e31f990d30e594b2de24b347ce1858f7dbf3faf6feb1d8d33e37
+    warmup:
+      etf_market_daily: 25
+    templates:
+      signal_step_v1:
+        mom_window: 14
+  lowvol_max_k4_monthly_v1:
+    profile_sha256: 85c60657425b7cc6d1827301f9e2a823ec629ea472af08ce91f2812c20bd25fb
+    warmup:
+      etf_market_daily: 121
+    templates:
+      signal_step_v1:
+        mom_window: 54

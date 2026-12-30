@@ -1,0 +1,44 @@
+schema: research_spec/v1
+strategy_id: etf_epo_lowcorr
+files:
+  etf_epo_lowcorr.py: f4638ae3aa3b8707c119c525d368fdce89c4fecea3fa14b3a316c4e6194c7f24
+  strategy.yaml: d9c3b3e4af7353bf973c42c314dedda2c0ab3745d65758874dd59a0fcd472881
+  data_requirements.yaml: 4fb87c3fd7050d1006fb8eccb656f2e8fa9e10944fca0858183691a26f8fd7dd
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  epo_250d_pure:
+    profile_sha256: 882756554fc08e529de7d641d5b56ec0024e7456fda86b230c62d48770fad799
+    warmup:
+      etf_market_daily: 60
+    templates:
+      signal_step_v1:
+        covariance_window: 225
+  fixture_v1:
+    profile_sha256: 4ff27d541b41f4df202bda344e98a670f67083598c1cfe679247678a5f36aa40
+    warmup:
+      etf_market_daily: 60
+      etf_instrument_master: 1
+    templates:
+      signal_step_v1:
+        covariance_window: 18
+  jk2bt_v1:
+    profile_sha256: 910321caaf9c0250e7a8f842f8cf785a391275bb448cff2ea798e259d560155a
+    warmup:
+      etf_market_daily: 1200
+    templates:
+      signal_step_v1:
+        covariance_window: 1080
+  r2_monthly_v2:
+    profile_sha256: 417127c3569ba9f3a861e5cf276a6e7d340181b18aed7538ed1a03cdc2f1f45b
+    warmup:
+      etf_market_daily: 120
+    templates:
+      signal_step_v1:
+        covariance_window: 108

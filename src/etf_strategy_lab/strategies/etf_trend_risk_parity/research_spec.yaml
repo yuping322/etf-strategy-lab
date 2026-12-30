@@ -1,0 +1,29 @@
+schema: research_spec/v1
+strategy_id: etf_trend_risk_parity
+files:
+  etf_trend_risk_parity.py: 7254c550cff899c32ac62901d2d8e7d46aea5b066d90396f95978bcaefb96b97
+  strategy.yaml: e37f989f79812a07aad228bbf5d51e20ff6a135bfd4de0c78196cc411dfb521d
+  data_requirements.yaml: 6c4c3cedb402b1c34fcd946a95fa27dc5febeb43325313565c4501ba0d406127
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 16f191fd43366a5cee64a49c7ed84fe2c06d7607899230f8d7b767f79aad4692
+    warmup:
+      etf_market_daily: 25
+    templates:
+      signal_step_v1:
+        mom_window: 14
+  trp_7asset_monthly_v1:
+    profile_sha256: b7e6677165364a18e13c9f08e2235e92b7a3c66cd116365727dfb101794dc088
+    warmup:
+      etf_market_daily: 121
+    templates:
+      signal_step_v1:
+        mom_window: 54

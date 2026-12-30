@@ -1,0 +1,29 @@
+schema: research_spec/v1
+strategy_id: etf_hrp_global
+files:
+  etf_hrp_global.py: 9f9bfd67b40e8b132c01e731a42f241bf5077106722deb11b93fb62c18582d60
+  strategy.yaml: 6b1ebb9cde913bac6e71b0c617de557b5703cd58517ef254c0976ee53397db3d
+  data_requirements.yaml: b1bd8ce7163626e56546ea2d5ed4ae80b3357aef5848bae9211a4b69c422d6c5
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 332869aaed90669498e1194ed356795f3cd29928e760c2eb42b09e008e998087
+    warmup:
+      etf_market_daily: 25
+    templates:
+      signal_step_v1:
+        cov_window: 18
+  hrp_global_10etf_v1:
+    profile_sha256: d4174b01111273e7653901d7852b1ce7b7182ccb4cc5312b92bed1bf92c4e1e8
+    warmup:
+      etf_market_daily: 121
+    templates:
+      signal_step_v1:
+        cov_window: 108

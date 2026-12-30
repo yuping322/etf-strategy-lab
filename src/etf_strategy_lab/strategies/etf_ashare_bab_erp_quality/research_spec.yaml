@@ -1,0 +1,31 @@
+schema: research_spec/v1
+strategy_id: etf_ashare_bab_erp_quality
+files:
+  etf_ashare_bab_erp_quality.py: bd4c4e993350d9a9ab8dfb139543d19adfbeb76a71056021f325d52853c29f81
+  strategy.yaml: a3a515b0b5b6e29587d24541eb2e7fd8211c9ad2222c9fd03c3c7b66e2f41034
+  data_requirements.yaml: 3cf71ac391f3388d4f00f3ae28ff0b0ecf63f848f30a06961368ddd2f06136e6
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  ashare_bab_erp_k2_monthly_v1:
+    profile_sha256: 9d9a6a195134c8759977ab661d629ff6da47deca22cb787a8db33dd155d010dd
+    warmup:
+      etf_market_daily: 181
+    templates:
+      signal_step_v1:
+        lookback_window: 162
+  fixture_v1:
+    profile_sha256: e64da9db712ebd9415d87484a0081e4a2c3520b388a3b9eb3016ac394b2e7eaa
+    warmup:
+      etf_market_daily: 25
+      macro_bond_yield: 25
+      index_valuation: 25
+    templates:
+      signal_step_v1:
+        lookback_window: 18

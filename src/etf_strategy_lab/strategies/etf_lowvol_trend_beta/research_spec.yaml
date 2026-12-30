@@ -1,0 +1,36 @@
+schema: research_spec/v1
+strategy_id: etf_lowvol_trend_beta
+files:
+  etf_lowvol_trend_beta.py: 57e926a4c77d6cd5c6316d21ad1ad775034ebe996a9e5ceea5fe07fa3b3dce55
+  strategy.yaml: efb7ef1e6faed28b3fd54a49feef4b096cbb13a3a1857ff027a64d42a6da9953
+  data_requirements.yaml: 0625b909be2bae87a06d25553519e3b820d25b8af4101279c698af4c178f0999
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 9cdd1eac79874e431112c993eed2457ff727a78bd8e56bd2475fcb8f69acc62b
+    warmup:
+      etf_market_daily: 21
+    templates:
+      signal_step_v1:
+        lookback_days: 18
+  lowvol_trend_exfi_v1:
+    profile_sha256: 4915d44e505491c9ddfd3bd022edf50d7fa916a958c6c25fa1ebcd7ac5a71225
+    warmup:
+      etf_market_daily: 21
+    templates:
+      signal_step_v1:
+        lookback_days: 18
+  lowvol_trend_v1:
+    profile_sha256: 20b8fd9feece84f810882411ac4c2d87e29196b931aad228439cf4dc00f48bef
+    warmup:
+      etf_market_daily: 21
+    templates:
+      signal_step_v1:
+        lookback_days: 18

@@ -1,0 +1,29 @@
+schema: research_spec/v1
+strategy_id: etf_vol_target_tsmom
+files:
+  etf_vol_target_tsmom.py: b4c6ba42f1a0a2c756d059287f4a34bdbcc376414e8ef05f6ea5b39cf891197c
+  strategy.yaml: 5532b8a6b2c91da98b0d58a01b3c4be2c6d1ebd72c52e0c8809d6c6f8ba7c666
+  data_requirements.yaml: 10330ebdcbbe47f1c89e3a0a5335dc5df77655958de5f47e3bf8faf5d0a1328e
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 8bce0a0c8d05e4a80dd4898001da566eb5c2ac767623e2bfd6c7e4ddfbeb7ef0
+    warmup:
+      etf_market_daily: 25
+    templates:
+      signal_step_v1:
+        vol_window: 9
+  tsmom_vol85_v1:
+    profile_sha256: 231779ef5e072418ea95e196faa8bba5d5c4ba93811f06e4426103ec9d754000
+    warmup:
+      etf_market_daily: 121
+    templates:
+      signal_step_v1:
+        vol_window: 18

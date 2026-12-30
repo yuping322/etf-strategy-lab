@@ -1,0 +1,31 @@
+schema: research_spec/v1
+strategy_id: etf_multi_sleeve_macd
+files:
+  etf_multi_sleeve_macd.py: 0bce231429f04b1c65249b12f60c8d9df6632ae203baafdc3fe6bc676a23d77b
+  strategy.yaml: 948c3666d5fd1e3526d6365260e54fb6ca7e9a12dbc95a54c128106e9bd94d95
+  data_requirements.yaml: bfa37ba2eee3bd283f24208a8fca6273600b706b4d48d325c19a6c8c7725da29
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 8eee2e0535a5d60e239ac45751ac23301c2e2c228e988143c14db7cbc636c7b2
+    warmup:
+      etf_market_daily: 40
+      index_market_daily: 40
+    templates:
+      signal_step_v1:
+        macd_signal: 8
+  macd_monthly_v1:
+    profile_sha256: aefdfc5fac8f0fc4d0e081474c5233056eddf328d2f7e16d830085c82a740826
+    warmup:
+      etf_market_daily: 252
+      index_market_daily: 40
+    templates:
+      signal_step_v1:
+        macd_signal: 8

@@ -1,0 +1,29 @@
+schema: research_spec/v1
+strategy_id: etf_overnight_momentum
+files:
+  etf_overnight_momentum.py: d51ae8f9fe7df55899c11d8934f21537af6f571b534b39483b64ce81fdb33d99
+  strategy.yaml: b521182de62e145051c1db92ed459e704d664ada8dd742e5238cf9d1fe5b88ef
+  data_requirements.yaml: b97df6971e370a142c93c91efc05b47ea6e4de9f0274d10262fb4e3a76b81ba8
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 7bcf8284f931e5b588f835624dc61a727c7d6ff0597106a5f2ef0664f47f099c
+    warmup:
+      etf_market_daily: 65
+    templates:
+      signal_step_v1:
+        fast_window: 18
+  overnight_mom_k3_monthly_v1:
+    profile_sha256: 36f948ac2f67ffe634e535d6f4dd5280bb641ea07a68460b6716c6f9967e58be
+    warmup:
+      etf_market_daily: 65
+    templates:
+      signal_step_v1:
+        fast_window: 18

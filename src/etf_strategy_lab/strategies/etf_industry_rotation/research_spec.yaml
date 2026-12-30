@@ -1,0 +1,38 @@
+schema: research_spec/v1
+strategy_id: etf_industry_rotation
+files:
+  etf_industry_rotation.py: 45d769989cf97265697d7f24d2c4b1d0e9f3902e2bb380543b40e7bfeb5b4747
+  strategy.yaml: 6c72308a695a5528002ffae542fb2b8286d2dcaa0c78b8d2eb0f8b618e681008
+  data_requirements.yaml: 99de4af64e6b0c7e4bb5a99b17b7eeaf6d0c1b9dc63c27aa862d942b14b0c05c
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 0ab505a35bd5851b4a848528cf6a726db2c998e93889490a1e714b94bae18458
+    warmup:
+      etf_market_daily: 20
+      etf_instrument_master: 1
+      etf_market_intraday: 89
+      index_market_daily: 2
+    templates:
+      signal_step_v1:
+        lookback_days: 36
+  jk2bt_v1:
+    profile_sha256: 302fc85d74bb1b528c020bb2f46600fd7728d513131654353e08e6fa6b543236
+    warmup:
+      etf_market_daily: 89
+      etf_market_intraday: 89
+      index_market_daily: 2
+    templates:
+      signal_step_v1:
+        bbi_windows:
+        - 21
+        - 34
+        - 55
+        - 88

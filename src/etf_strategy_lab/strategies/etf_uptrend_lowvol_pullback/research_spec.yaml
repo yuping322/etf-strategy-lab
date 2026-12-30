@@ -1,0 +1,29 @@
+schema: research_spec/v1
+strategy_id: etf_uptrend_lowvol_pullback
+files:
+  etf_uptrend_lowvol_pullback.py: c45700a40e19400d7a838bebae0a75dc8c1a7249b9a383f14465575600ae9f79
+  strategy.yaml: f4598165c16f61a9d514dcd2ab561a2b9ae02bebdb9418448fd80c1fc896eb6e
+  data_requirements.yaml: 7a6ca073cfff6307d3a1e205072fb1dcbb177daf1c326dcf26d14f3708121b50
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 0a772e3f70da60ea63a3cf2cd91b7c9a72d5df49e8bcb304f374a24b25659524
+    warmup:
+      etf_market_daily: 60
+    templates:
+      signal_step_v1:
+        trend_ma_window: 36
+  uptrend_lowvol_pullback_biweekly_v1:
+    profile_sha256: a0605b262dbf091f320109183c03f6ed90ed4b7f7697de23b01564168a991b78
+    warmup:
+      etf_market_daily: 121
+    templates:
+      signal_step_v1:
+        trend_ma_window: 108

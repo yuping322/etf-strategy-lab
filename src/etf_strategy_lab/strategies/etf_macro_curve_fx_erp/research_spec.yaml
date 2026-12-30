@@ -1,0 +1,33 @@
+schema: research_spec/v1
+strategy_id: etf_macro_curve_fx_erp
+files:
+  etf_macro_curve_fx_erp.py: bb717fd53438c7b173cb445e1b0e871182f5e1f022938ef8bdf4a14ddd263ac4
+  strategy.yaml: ff710409658b446d61dbe808b817b941698bd4d21c92bd6c606391756b6d544b
+  data_requirements.yaml: d40bcb9d80fbfa253dd5a7b564cc8227bb39d868a41b3d8af79f67c01de923b1
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 2cf4e0be3cb90a4a82332b1c45ffa35b487bb570ac364d8528b48da90e4bf6c7
+    warmup:
+      etf_market_daily: 20
+      macro_bond_yield: 25
+      index_valuation: 5
+    templates:
+      signal_step_v1:
+        macro_ma_window: 18
+  macro_curve_fx_erp_monthly_v1:
+    profile_sha256: 3fad66ab56377cce93a54a2ea660d0ff69a22ffb645f6a00a093b0357c6283e3
+    warmup:
+      etf_market_daily: 20
+      macro_bond_yield: 61
+      index_valuation: 10
+    templates:
+      signal_step_v1:
+        macro_ma_window: 54

@@ -1,0 +1,36 @@
+schema: research_spec/v1
+strategy_id: etf_global_offensive_trend
+files:
+  etf_global_offensive_trend.py: 3e5306b3d90f2cc5893405fcbcbcfcc89435c5d91891dac59a65af7e88ba0d99
+  strategy.yaml: 50cbab12d528167b12f29af233f6cb27e8977d548fd0e1393bf535376f3c226b
+  data_requirements.yaml: 758db1ba63171fbe7642033803a190e8f3f8faf6f75e93ba27dd14848d42b7c0
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 08cb21bbd1111a4263e09d5f6bc54b3748c0927aba4dd29a64a14305c2a9c4c5
+    warmup:
+      etf_market_daily: 25
+    templates:
+      signal_step_v1:
+        trend_window: 18
+  global_off_4etf_ma200_v1:
+    profile_sha256: 784df7fe99c24b2c9af4b2d41f9cbd3cbdf03ee9eeec865c609c886ba2e57a57
+    warmup:
+      etf_market_daily: 200
+    templates:
+      signal_step_v1:
+        trend_window: 180
+  global_off_4etf_ma200_v2:
+    profile_sha256: e743306d918fa7f400b3c6904041f8a79d00d2480e2feac32b33fbb88f74bc7e
+    warmup:
+      etf_market_daily: 200
+    templates:
+      signal_step_v1:
+        trend_window: 180

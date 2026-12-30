@@ -1,0 +1,31 @@
+schema: research_spec/v1
+strategy_id: etf_option_vrp_skew_hrp
+files:
+  etf_option_vrp_skew_hrp.py: 420c5454fab350683b8701334d5a24b0c634bc69289572e3b86ad5b5f57e36e2
+  strategy.yaml: 11a02505987d98808c0dd07688b2c08f32f1c71ee1051e69dab9bcc32937793a
+  data_requirements.yaml: 255e8ea5651c89638b5d9a379320dd507b98d2db0bfe07aecf04fc8b5b6dcd02
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: a077afe0579b38be6a3d4d00f7ce1c67e7928372f4ddebffab4c910e5022d867
+    warmup:
+      etf_market_daily: 30
+      etf_option_iv_surface: 5
+    templates:
+      signal_step_v1:
+        rv_window: 14
+  option_vrp_skew_hrp_monthly_v1:
+    profile_sha256: 35d865c0ecc66a459368fbb5386ef2281969cbe3b8aa52b374a5fe39227bc6d1
+    warmup:
+      etf_market_daily: 120
+      etf_option_iv_surface: 20
+    templates:
+      signal_step_v1:
+        rv_window: 18

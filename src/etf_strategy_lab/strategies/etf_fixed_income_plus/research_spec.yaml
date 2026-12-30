@@ -1,0 +1,36 @@
+schema: research_spec/v1
+strategy_id: etf_fixed_income_plus
+files:
+  etf_fixed_income_plus.py: 310adc4e0f6f993cab86541d59c06d38393d5a30ca6a87abb458344fd51ac7ea
+  strategy.yaml: 29751c67a872fac1cafa4d7f5af516176aed32b757904603c8b4c03d1488815f
+  data_requirements.yaml: 58c2c3be459b34f160db0029d03990ffe12549153c134dd921b2946923f94193
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixed_income_static_v1:
+    profile_sha256: 11a8e5759c8b3b5fe365a7131206d0a1b15fbfd534fb3dd3dc704b6828fdb3f8
+    warmup:
+      etf_market_daily: 1
+    templates:
+      signal_step_v1:
+        relative_drift_threshold: 0.165
+  fixture_v1:
+    profile_sha256: a6420248c0dfa79c28a02a9a6766af933ad8c1efafcc19354b2afb6be408a56c
+    warmup:
+      etf_market_daily: 5
+    templates:
+      signal_step_v1:
+        relative_drift_threshold: 0.165
+  vol_balance_etf_v1:
+    profile_sha256: b653428a6a606a79d00e995a6c9d018f7e43b8d51863a2b34a046079794f937b
+    warmup:
+      etf_market_daily: 41
+    templates:
+      signal_step_v1:
+        vol_window: 36

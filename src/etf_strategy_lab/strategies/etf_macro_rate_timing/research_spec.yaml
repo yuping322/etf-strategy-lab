@@ -1,0 +1,31 @@
+schema: research_spec/v1
+strategy_id: etf_macro_rate_timing
+files:
+  etf_macro_rate_timing.py: 5db2a268c2e79d8a67d4c64f2b53d8ecc8f28a02c6a70e814921be888d722461
+  strategy.yaml: 3cbaeacfa6daf6bd5328a72aa79c894f9d4873935798550c7037e4655e5d8cff
+  data_requirements.yaml: a45225ac9835f92d52bb75335b49116cb1124c1a89e5ab0dd2c1477bb6723782
+parent_version: v1
+frozen:
+- source
+- universe
+- execution_policy
+- risk_budget
+- rebalance
+- data_requirements
+profiles:
+  fixture_v1:
+    profile_sha256: 15244f605bd83b05f5ce46484c44c41fa46480f22df6d976761edd1ff0d0b2cf
+    warmup:
+      etf_market_daily: 20
+      macro_bond_yield: 25
+    templates:
+      signal_step_v1:
+        rate_ma_window: 18
+  macro_rate_cn_us10y_v1:
+    profile_sha256: 9112fe431f92decf35250089f78da7840e2e7923d8524a48ed1ebf8e7b41cc8c
+    warmup:
+      etf_market_daily: 20
+      macro_bond_yield: 61
+    templates:
+      signal_step_v1:
+        rate_ma_window: 54
