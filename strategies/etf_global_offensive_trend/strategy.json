@@ -3,7 +3,7 @@
   "module_sha256": "3e5306b3d90f2cc5893405fcbcbcfcc89435c5d91891dac59a65af7e88ba0d99",
   "profiles": [
     {
-      "as_of": "2026-12-30",
+      "as_of": "2026-12-31",
       "profile_id": "global_off_4etf_ma200_v2",
       "ready": true
     }

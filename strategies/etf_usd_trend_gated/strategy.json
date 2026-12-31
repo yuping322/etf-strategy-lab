@@ -3,7 +3,7 @@
   "module_sha256": "bf2b5896935efcb84a10167fb4fc6c5d514ec18bdccb6c4806c8e7b5af4c2ccb",
   "profiles": [
     {
-      "as_of": "2026-12-30",
+      "as_of": "2026-12-31",
       "profile_id": "usd_trend_gated_v1",
       "ready": true
     }

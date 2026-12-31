@@ -2,6 +2,6 @@
 
 RMB appreciation / USD weakening (60-day inverted USD/CNY return z-score > 0.5) signals favorable liquidity and foreign-capital conditions for A-share risk assets while risk-off parks into domestic treasury bonds
 
-**usd_trend_gated_v1**  归档覆盖 3 个数据日、1 个发布提交。最近快照截至 2026-12-30。2026-12-23 至 2026-12-30，6 个结算日，其中 0 天发生交易，净收益 +0.074%，最大回撤 0.069%，显式费用 0.00 元。仅列最新发布段，不累加重叠快照。
+**usd_trend_gated_v1**  归档覆盖 4 个数据日、1 个发布提交。最近快照截至 2026-12-31。2026-12-23 至 2026-12-31，7 个结算日，其中 0 天发生交易，净收益 +0.035%，最大回撤 0.069%，显式费用 0.00 元。仅列最新发布段，不累加重叠快照。
 
-- [usd_trend_gated_v1](profiles/usd_trend_gated_v1/CURRENT.md) · 可起草。2026-12-23 至 2026-12-30，6 个结算日，其中 0 天发生交易，净收益 +0.074%，最大回撤 0.069%，显式费用 0.00 元。
+- [usd_trend_gated_v1](profiles/usd_trend_gated_v1/CURRENT.md) · 可起草。2026-12-23 至 2026-12-31，7 个结算日，其中 0 天发生交易，净收益 +0.035%，最大回撤 0.069%，显式费用 0.00 元。

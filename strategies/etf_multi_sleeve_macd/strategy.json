@@ -3,7 +3,7 @@
   "module_sha256": "0bce231429f04b1c65249b12f60c8d9df6632ae203baafdc3fe6bc676a23d77b",
   "profiles": [
     {
-      "as_of": "2026-12-30",
+      "as_of": "2026-12-31",
       "profile_id": "macd_monthly_v1",
       "ready": true
     }
